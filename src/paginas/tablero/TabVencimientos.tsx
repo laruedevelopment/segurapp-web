@@ -82,11 +82,12 @@ export default function TabVencimientos({ todas, filtros, hoy }: PropsTab) {
                     compacto
                     cliente={r.p.nombre_cliente}
                     telefono={r.p.tel_cliente}
-                    redactar={(rem, ahora) =>
+                    redactar={(rem, ahora, t) =>
                       mensajeSeguro(
                         { cliente: r.p.nombre_cliente, ramo: r.p.nombre_ramo, producto: r.p.nombre_prod, aseguradora: r.p.nombre_aseg, nroPoliza: r.p.nro_poliza, bien: bienDe(r), vence: (r.p.ffin_poliza ?? '').slice(0, 10), dias: diasVence(r, hoy) ?? 0 },
                         rem,
                         ahora,
+                        t,
                       )
                     }
                   />

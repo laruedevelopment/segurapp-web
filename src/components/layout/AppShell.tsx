@@ -4,13 +4,13 @@ import { useEmpresa } from '@/lib/empresa'
 import { useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Dialog } from 'radix-ui'
-import { AlarmClock, AlertTriangle, BarChart3, Building2, CarFront, ClipboardCheck, FilePlus2, FileSpreadsheet, FolderOpen, Home, Gauge, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, ReceiptText, Trash2, WalletCards, X } from 'lucide-react'
+import { AlarmClock, AlertTriangle, BarChart3, Building2, CarFront, ClipboardCheck, FilePlus2, FileSpreadsheet, FolderOpen, Home, Gauge, LayoutDashboard, LogOut, Menu, MessageSquareText, PanelLeftClose, PanelLeftOpen, ReceiptText, Trash2, WalletCards, X } from 'lucide-react'
 import { useCasosPendientes } from '@/datos/casos'
 import { useConteoComisionesSospechosas } from '@/datos/comisionesRevision'
 import { useConteoEliminaciones } from '@/datos/eliminacion'
 import { cerrarSesion, esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import { ES_PRUEBAS, MODO_DEMO } from '@/lib/supabase'
-import { NOVEDADES } from '@/lib/novedades'
+import { EN_REVISION, NOVEDADES } from '@/lib/novedades'
 import { cn } from '@/lib/utils'
 
 interface ItemMenu {
@@ -84,6 +84,7 @@ export function AppShell() {
       visible: NOVEDADES && veComisiones(usuario) && (comisionesRevisar.data ?? 0) > 0,
       contador: comisionesRevisar.data,
     },
+    { a: '/mensajes', texto: 'Mensajes', icono: <MessageSquareText />, visible: EN_REVISION && esAdmin(usuario) },
     { a: '/consumo', texto: 'Consumo de IA', icono: <Gauge />, visible: esAdmin(usuario) },
     { a: '/dashboard', texto: 'Dashboard gerencial', icono: <LayoutDashboard />, visible: esAdmin(usuario) && !NOVEDADES },
     { a: '/empresa', texto: 'Datos de la empresa', icono: <Building2 />, visible: esAdmin(usuario) && ES_PRUEBAS },

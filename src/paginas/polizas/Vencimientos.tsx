@@ -121,8 +121,8 @@ function Fila({ v, marcada, onMarcar }: { v: Vencimiento; marcada: boolean; onMa
               <MensajeCliente
                 cliente={v.nombreCliente}
                 telefono={v.telCliente}
-                redactar={(r, ahora) =>
-                  mensajeSeguro({ cliente: v.nombreCliente, ramo: v.nombreRamo, producto: v.nombreProd, aseguradora: v.nombreAseg, nroPoliza: v.nroPoliza, bien: v.bien, vence: v.vence, dias: v.dias }, r, ahora)
+                redactar={(r, ahora, t) =>
+                  mensajeSeguro({ cliente: v.nombreCliente, ramo: v.nombreRamo, producto: v.nombreProd, aseguradora: v.nombreAseg, nroPoliza: v.nroPoliza, bien: v.bien, vence: v.vence, dias: v.dias }, r, ahora, t)
                 }
               />
             )}

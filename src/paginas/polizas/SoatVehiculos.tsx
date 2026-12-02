@@ -79,7 +79,7 @@ function Fila({ f, ficha, conRunt, gestion }: { f: FilaSoat; ficha: VehiculoRunt
               <MensajeCliente
                 cliente={v.nombreCliente}
                 telefono={v.tel}
-                redactar={(r, ahora) => mensajeSoat({ cliente: v.nombreCliente, placa: f.placa, vence: f.soatVence, dias: f.dias }, r, ahora)}
+                redactar={(r, ahora, t) => mensajeSoat({ cliente: v.nombreCliente, placa: f.placa, vence: f.soatVence, dias: f.dias }, r, ahora, t)}
               />
             )}
             {!EN_REVISION && wa && (

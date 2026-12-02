@@ -1,7 +1,8 @@
 import { extraerPlacas } from '@/lib/placa'
+import { PLANTILLAS_ORIGINALES, rellenar, type Plantillas, type Valores } from './plantillasMensajeLogica'
 
 // Mensaje para escribirle a un cliente sobre su SOAT o su seguro: cercano, con los datos exactos y
-// listo para enviar o copiar. Sin emojis ni negritas, para que se vea igual en cualquier lado.
+// listo para enviar o copiar. El texto sale de una plantilla que la agencia puede cambiar.
 
 export interface Remitente {
   /** Nombre de quien escribe (el usuario de la sesión). */
@@ -45,17 +46,25 @@ const EMPRESA = /\b(S\.?\s?A\.?\s?S|S\.\s?A\b|SA$|LTDA|LIMITADA|E\.U|FUNDACI[OÓ
 
 export const esEmpresa = (nombre: string) => EMPRESA.test(nombre.trim())
 
-/** "Buenos días, Javier." o, para una empresa, "Buenos días, equipo de …". */
-function encabezado(cliente: string | null, saludo: string) {
+function nombreCliente(cliente: string | null) {
   const n = (cliente ?? '').trim()
-  if (!n) return `${saludo}.`
-  if (esEmpresa(n)) return `${saludo}, equipo de ${nombrePropio(n)}.`
-  return `${saludo}, ${nombrePropio(n.split(/\s+/)[0])}.`
+  if (!n) return ''
+  return esEmpresa(n) ? nombrePropio(n) : nombrePropio(n.split(/\s+/)[0])
 }
 
-function presentacion(r: Remitente) {
-  const p = r.persona?.trim().split(/\s+/)[0]
-  return `${p ? `Le saluda ${nombrePropio(p)}, de ${r.empresa}.` : `Le saludamos de ${r.empresa}.`} Espero que se encuentre muy bien.`
+/** Lo que es igual en todos los mensajes: saludo, presentación y despedida. */
+function valoresComunes(cliente: string | null, r: Remitente, ahora: Date): Valores {
+  const { saludo, despedida } = saludoDeHora(ahora)
+  const nombre = nombreCliente(cliente)
+  const asesor = r.persona?.trim() ? nombrePropio(r.persona.trim().split(/\s+/)[0]) : ''
+  return {
+    saludo: !nombre ? saludo : `${saludo}, ${esEmpresa(cliente!) ? 'equipo de ' : ''}${nombre}`,
+    presentacion: asesor ? `Le saluda ${asesor}, de ${r.empresa}` : `Le saludamos de ${r.empresa}`,
+    nombre,
+    asesor,
+    empresa: r.empresa,
+    despedida,
+  }
 }
 
 /** "vence el 8 de enero de 2027 (faltan 37 días)". */
@@ -67,8 +76,6 @@ export function cuandoVence(vence: string, dias: number): string {
   if (dias === -1) return `venció ayer, ${f}`
   return `venció el ${f} (hace ${-dias} días)`
 }
-
-const armar = (partes: string[]) => partes.filter(Boolean).join('\n\n')
 
 function placas(lista: string[]) {
   if (lista.length === 0) return ''
@@ -85,23 +92,18 @@ export interface DatosSoat {
   dias: number | null
 }
 
-export function mensajeSoat(d: DatosSoat, remitente: Remitente, ahora: Date): string {
-  const { saludo, despedida } = saludoDeHora(ahora)
-  const inicio = [encabezado(d.cliente, saludo), presentacion(remitente)].join(' ')
-  const vehiculo = `su vehículo ${placas(d.placa ? [d.placa] : [])}`.trim()
-  if (!d.vence || d.dias == null) {
-    return armar([
-      inicio,
-      `Estamos pendientes de que ${vehiculo} esté protegido y no tengo registrada la fecha de vencimiento de su SOAT. ¿Me ayuda confirmando hasta cuándo lo tiene vigente?`,
-      'Si necesita expedirlo, con mucho gusto le colaboro.',
-      despedida,
-    ])
-  }
-  const cierre =
-    d.dias < 0
-      ? 'No quisiera que tenga un contratiempo en la vía, así que con mucho gusto le ayudo a ponerlo al día. Si ya lo renovó, cuénteme y actualizo mis datos.'
-      : 'Si le parece, con mucho gusto le ayudo a renovarlo a tiempo para que no se quede ni un día sin cobertura. ¿Lo coordinamos?'
-  return armar([inicio, `Le escribo para recordarle que el SOAT de ${vehiculo} ${cuandoVence(d.vence, d.dias)}.`, cierre, despedida])
+export function mensajeSoat(d: DatosSoat, remitente: Remitente, ahora: Date, plantillas: Plantillas = PLANTILLAS_ORIGINALES): string {
+  const conFecha = !!d.vence && d.dias != null
+  const clave = !conFecha ? 'soat_sin_fecha' : d.dias! < 0 ? 'soat_vencido' : 'soat_por_vencer'
+  return rellenar(plantillas[clave], {
+    ...valoresComunes(d.cliente, remitente, ahora),
+    vehiculo: `su vehículo ${placas(d.placa ? [d.placa] : [])}`.trim(),
+    placa: d.placa,
+    seguro: 'su SOAT',
+    cuando: conFecha ? cuandoVence(d.vence!, d.dias!) : '',
+    fecha: conFecha ? fechaLarga(d.vence!) : '',
+    dias: conFecha ? String(Math.abs(d.dias!)) : '',
+  })
 }
 
 export interface DatosSeguro {
@@ -116,13 +118,13 @@ export interface DatosSeguro {
   dias: number
 }
 
-type Clase = { tipo: 'vehiculo' } | { tipo: 'otro'; nombre: string; femenino?: boolean; conBien: boolean }
+type Clase = { tipo: 'vehiculo' } | { tipo: 'otro'; nombre: string; conBien: boolean }
 
 function claseDe(ramo: string | null, producto: string | null): Clase {
   const t = `${ramo ?? ''} ${producto ?? ''}`.toUpperCase()
-  const otro = (nombre: string, conBien = false, femenino = false): Clase => ({ tipo: 'otro', nombre, conBien, femenino })
-  if (/CUMPLIMIENTO|SERIEDAD/.test(t)) return otro('póliza de cumplimiento', true, true)
-  if (/RESPONSABILIDAD|\bR\.?C\b/.test(t) && !/LIVIANOS|PESADOS|AUTOM|MOTO/.test(t)) return otro('póliza de responsabilidad civil', true, true)
+  const otro = (nombre: string, conBien = false): Clase => ({ tipo: 'otro', nombre, conBien })
+  if (/CUMPLIMIENTO|SERIEDAD/.test(t)) return otro('póliza de cumplimiento', true)
+  if (/RESPONSABILIDAD|\bR\.?C\b/.test(t) && !/LIVIANOS|PESADOS|AUTOM|MOTO/.test(t)) return otro('póliza de responsabilidad civil', true)
   if (/LIVIANOS|PESADOS|AUTOM|MOTO|VEH[IÍ]CUL/.test(t)) return { tipo: 'vehiculo' }
   if (/HOGAR/.test(t)) return otro('seguro de hogar', true)
   if (/COPROPIEDAD|ZONAS COMUNES/.test(t)) return otro('seguro de la copropiedad', true)
@@ -138,32 +140,27 @@ function claseDe(ramo: string | null, producto: string | null): Clase {
 /** Los recordatorios de técnico-mecánica no se envían por ahora. */
 export const admiteMensaje = (ramo: string | null, producto: string | null) => !/T[EÉ]CNIC?O[\s-]*MEC|TECNOMEC|\bRTM\b/i.test(`${ramo ?? ''} ${producto ?? ''}`)
 
-export function mensajeSeguro(d: DatosSeguro, remitente: Remitente, ahora: Date): string {
+export function mensajeSeguro(d: DatosSeguro, remitente: Remitente, ahora: Date, plantillas: Plantillas = PLANTILLAS_ORIGINALES): string {
   const lista = extraerPlacas(d.bien)
   if (/\bSOAT\b/i.test(`${d.ramo ?? ''} ${d.producto ?? ''}`)) {
-    return mensajeSoat({ cliente: d.cliente, placa: lista.join(', '), vence: d.vence, dias: d.dias }, remitente, ahora)
+    return mensajeSoat({ cliente: d.cliente, placa: lista.join(', '), vence: d.vence, dias: d.dias }, remitente, ahora, plantillas)
   }
-  const { saludo, despedida } = saludoDeHora(ahora)
   const clase = claseDe(d.ramo, d.producto)
-  const que = clase.tipo === 'vehiculo' ? `el seguro de su vehículo ${placas(lista)}`.trim() : `su ${clase.nombre}`
   const bien = (d.bien ?? '').trim()
-  const detalle = [
-    d.aseguradora ? `Aseguradora: ${nombrePropio(d.aseguradora)}` : '',
-    d.nroPoliza ? `Póliza No. ${d.nroPoliza}` : '',
-    clase.tipo === 'otro' && clase.conBien && bien && bien.length <= 90 && !/^COLECTIV/i.test(bien) && bien.toUpperCase() !== (d.cliente ?? '').trim().toUpperCase() ? `Bien asegurado: ${bien}` : '',
-  ].filter(Boolean)
-  const lo = clase.tipo === 'otro' && clase.femenino ? 'la' : 'lo'
-  const cierre =
-    d.dias < 0
-      ? `Quiero ayudarle a recuperar la protección lo antes posible. Si ya ${lo} renovó por otro medio, cuénteme y actualizo mis datos.`
-      : 'Quisiera acompañarle con la renovación con tiempo, para que no se quede ni un día sin protección. ¿Cuándo le queda bien que lo revisemos?'
-  return armar([
-    [encabezado(d.cliente, saludo), presentacion(remitente)].join(' '),
-    `Le escribo para recordarle que ${que} ${cuandoVence(d.vence, d.dias)}.`,
-    detalle.join('\n'),
-    cierre,
-    despedida,
-  ])
+  const conBien = clase.tipo === 'otro' && clase.conBien && !!bien && bien.length <= 90 && !/^COLECTIV/i.test(bien) && bien.toUpperCase() !== (d.cliente ?? '').trim().toUpperCase()
+  const vehiculo = clase.tipo === 'vehiculo' ? `su vehículo ${placas(lista)}`.trim() : ''
+  return rellenar(plantillas[d.dias < 0 ? 'seguro_vencido' : 'seguro_por_vencer'], {
+    ...valoresComunes(d.cliente, remitente, ahora),
+    seguro: clase.tipo === 'vehiculo' ? `el seguro de ${vehiculo}` : `su ${clase.nombre}`,
+    vehiculo,
+    placa: lista.join(', '),
+    cuando: cuandoVence(d.vence, d.dias),
+    fecha: fechaLarga(d.vence),
+    dias: String(Math.abs(d.dias)),
+    aseguradora: d.aseguradora ? nombrePropio(d.aseguradora) : '',
+    poliza: d.nroPoliza ?? '',
+    bien: conBien ? bien : '',
+  })
 }
 
 /** El primer celular colombiano que aparezca (aunque haya un fijo antes), listo para WhatsApp. */

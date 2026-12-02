@@ -65,7 +65,7 @@ describe('mensaje de otros seguros', () => {
     const c = mensajeSeguro({ ...seguro, ramo: 'CUMPLIMIENTO', producto: 'CUMPLIMIENTO', bien: 'CONTRATO 27', dias: -3, vence: '2026-11-29' }, yo, manana)
     expect(c).toContain('su póliza de cumplimiento venció')
     expect(c).toContain('Bien asegurado: CONTRATO 27')
-    expect(c).toContain('Si ya la renovó')
+    expect(c).toContain('Si ya hizo la renovación')
   })
   it('un SOAT dentro de los vencimientos usa el mensaje de SOAT', () => {
     expect(mensajeSeguro({ ...seguro, ramo: 'SOAT', producto: 'SOAT' }, yo, manana)).toContain('el SOAT de su vehículo de placa HJK914')

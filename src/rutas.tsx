@@ -16,6 +16,7 @@ import { rutasPolizas } from '@/paginas/polizas/rutas'
 import { rutasReportes } from '@/paginas/reportes/rutas'
 import { rutasTablero } from '@/paginas/tablero/rutas'
 import { rutasEmpresa } from '@/paginas/empresa/rutas'
+import { rutasMensajes } from '@/paginas/mensajes/rutas'
 import { rutasClientes } from '@/paginas/clientes/rutas'
 
 function NoEncontrada() {
@@ -52,6 +53,7 @@ export const router = createBrowserRouter(
             ...rutasDashboard,
             ...rutasTablero,
             ...rutasEmpresa,
+            ...rutasMensajes,
             ...rutasClientes,
             { path: '*', element: <NoEncontrada /> },
           ],
