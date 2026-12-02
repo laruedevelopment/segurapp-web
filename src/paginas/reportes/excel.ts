@@ -189,6 +189,67 @@ export function construirLibroLineas(lineas: LineaVencimiento[]): XLSX.WorkBook 
 }
 
 /** Descarga la lista de la pantalla de Vencimientos con el mismo detalle del tablero. */
+/** Un vehículo de la pantalla de SOAT, con lo que se sepa del RUNT. */
+export interface LineaSoat {
+  estado: string
+  soatVence: Date | null
+  cliente: string | null
+  placa: string
+  telefono: string | null
+  codigo: number
+  aseguradora: string | null
+  ramo: string | null
+  producto: string | null
+  polizaVence: Date | null
+  asesor: string | null
+  soatAseguradora: string | null
+  clase: string | null
+  marca: string | null
+  linea: string | null
+  modelo: string | null
+  runt: string
+}
+
+export const ENCABEZADO_SOAT = ['Estado SOAT', 'Vence SOAT', 'Cliente', 'Placa', 'Teléfono', 'Código póliza', 'Aseguradora póliza', 'Ramo', 'Producto', 'Vence póliza', 'Asesor', 'SOAT con', 'Clase', 'Marca', 'Línea', 'Modelo', 'Consulta RUNT']
+
+export function construirLibroSoat(lineas: LineaSoat[]) {
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(
+    wb,
+    hoja(
+      [
+        ENCABEZADO_SOAT,
+        ...lineas.map((l) => [
+          l.estado,
+          fecha(l.soatVence),
+          texto(l.cliente),
+          l.placa,
+          texto(l.telefono),
+          l.codigo,
+          texto(l.aseguradora),
+          texto(l.ramo),
+          texto(l.producto),
+          fecha(l.polizaVence),
+          texto(l.asesor),
+          texto(l.soatAseguradora),
+          texto(l.clase),
+          texto(l.marca),
+          texto(l.linea),
+          texto(l.modelo),
+          l.runt,
+        ]),
+      ],
+      [20, 12, 36, 10, 16, 12, 22, 14, 24, 12, 24, 28, 14, 16, 18, 8, 26],
+    ),
+    'SOAT',
+  )
+  return wb
+}
+
+export function descargarSoat(lineas: LineaSoat[]) {
+  XLSX.writeFile(construirLibroSoat(lineas), `soat_${marcaHora()}.xlsx`, { compression: true })
+}
+
 export function descargarLineas(lineas: LineaVencimiento[]) {
   XLSX.writeFile(construirLibroLineas(lineas), `vencimientos_${marcaHora()}.xlsx`, { compression: true })
 }

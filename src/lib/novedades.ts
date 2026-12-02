@@ -21,3 +21,6 @@ export const MENU_Y_GUIA: boolean = true
 
 /** En revisión: tarjeta de SOAT en Inicio. Para publicarla en producción, dejar `true`. */
 export const SOAT_EN_INICIO: boolean = ES_AMBIENTE_PRUEBAS
+
+/** En revisión: exportar la lista de SOAT a Excel (con casillas para escoger). */
+export const EXCEL_SOAT: boolean = ES_AMBIENTE_PRUEBAS

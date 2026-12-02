@@ -1,8 +1,8 @@
 import { useEstadoSesion } from '@/lib/estadoSesion'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, FilterX, MessageCircle, Phone, Plus, RefreshCw, X } from 'lucide-react'
+import { CheckCircle2, FileSpreadsheet, FilterX, MessageCircle, Phone, Plus, RefreshCw, X } from 'lucide-react'
 import { Contenido, EncabezadoPagina } from '@/components/layout/AppShell'
 import { Cargando, Chip, Etiqueta, MensajeError, Tarjeta, Vacio } from '@/components/ui/basicos'
 import { Boton } from '@/components/ui/button'
@@ -13,7 +13,10 @@ import { primerTelefono, telefonoWhatsapp, textoDias } from '@/datos/vencimiento
 import { causaAmigable } from '@/lib/errores'
 import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
 import { esAdmin, useSesion } from '@/lib/sesion'
-import { EN_REVISION, NOVEDADES, VISTA_AMPLIA } from '@/lib/novedades'
+import { EN_REVISION, EXCEL_SOAT, NOVEDADES, VISTA_AMPLIA } from '@/lib/novedades'
+import { CasillaTactil } from '@/components/ui/campos'
+import { toast } from 'sonner'
+import { aLineaSoat } from './soatLineas'
 import MensajeCliente from '@/components/MensajeCliente'
 import { mensajeSoat } from '@/datos/mensajeLogica'
 import { useGestionRunt } from '@/datos/runtGestion'
@@ -38,7 +41,7 @@ function urlNuevoSoat(f: FilaSoat) {
   return `/polizas/nueva?${p.toString()}`
 }
 
-function Fila({ f, ficha, conRunt, gestion }: { f: FilaSoat; ficha: VehiculoRunt | undefined; conRunt: boolean; gestion: Gestion | undefined }) {
+function Fila({ f, ficha, conRunt, gestion, marcada, onMarcar }: { f: FilaSoat; ficha: VehiculoRunt | undefined; conRunt: boolean; gestion: Gestion | undefined; marcada?: boolean; onMarcar?: () => void }) {
   const descartado = !!gestion?.descartado
   const conGestion = EN_REVISION && conRunt && (descartado || !!gestion?.documento || ficha?.encontrado === false || f.estado === 'sin' || f.estado === 'vencido')
   const meta = ESTADOS.find((x) => x.e === f.estado)!
@@ -101,8 +104,9 @@ function Fila({ f, ficha, conRunt, gestion }: { f: FilaSoat; ficha: VehiculoRunt
   const enUnRenglon = VISTA_AMPLIA && !descartado && !gestion?.documento && ficha?.encontrado !== false
 
   return (
-    <Tarjeta className={cn('border-l-4 p-4', meta.borde, VISTA_AMPLIA && '@container')}>
+    <Tarjeta className={cn('border-l-4 p-4', meta.borde, VISTA_AMPLIA && '@container', marcada && 'ring-2 ring-navy/40')}>
       <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+        {onMarcar && <CasillaTactil className="-mt-2 -mr-2 -ml-2" checked={!!marcada} onChange={onMarcar} label={`Seleccionar el vehículo ${f.placa}`} />}
         {VISTA_AMPLIA ? (
           // Con espacio, cada dato tiene su columna; en pantallas angostas se apilan.
           <div className="grid min-w-0 flex-1 gap-x-5 gap-y-1.5 @4xl:grid-cols-[13rem_minmax(0,1fr)_minmax(0,1.2fr)]">
@@ -181,6 +185,30 @@ export default function SoatVehiculos() {
   // En revisión: la tanda no repite los no encontrados (con el mismo documento saldrían igual).
   const paraTanda = conGestion ? base.filter((f) => porPlaca.get(f.placa)?.encontrado !== false) : base
   const usadas = useConsultasRuntMes(conRunt)
+  const [marcadas, setMarcadas] = useState<Set<string>>(new Set())
+  const [exportando, setExportando] = useState(false)
+  // Solo cuentan las marcadas que se están viendo; sin marcar ninguna, sale toda la lista.
+  const seleccion = filas.filter((f) => marcadas.has(f.placa))
+  const paraSacar = seleccion.length > 0 ? seleccion : filas
+  const todasMarcadas = filas.length > 0 && seleccion.length === filas.length
+  const alternar = (placa: string) =>
+    setMarcadas((m) => {
+      const n = new Set(m)
+      if (!n.delete(placa)) n.add(placa)
+      return n
+    })
+  const exportar = async () => {
+    setExportando(true)
+    try {
+      const { descargarSoat } = await import('@/paginas/reportes/excel')
+      descargarSoat(paraSacar.map((f) => aLineaSoat(f, porPlaca.get(f.placa))))
+      toast.success('Excel generado correctamente.')
+    } catch (e) {
+      toast.error(`Error al exportar: ${causaAmigable(e, 'No se pudo generar el archivo')}`)
+    } finally {
+      setExportando(false)
+    }
+  }
   const cuenta = (e: EstadoSoat) => base.filter((f) => f.estado === e).length
 
   return (
@@ -250,7 +278,24 @@ export default function SoatVehiculos() {
           <Vacio icono={<CheckCircle2 className="text-green" />} titulo="No hay vehículos en esta lista." />
         ) : (
           <>
-            {filas.map((f) => <Fila key={f.placa} f={f} ficha={porPlaca.get(f.placa)} conRunt={conRunt} gestion={gestionDe(f)} />)}
+            {EXCEL_SOAT && (
+              <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-1 shadow-sm">
+                <CasillaTactil
+                  checked={todasMarcadas}
+                  indeterminada={seleccion.length > 0 && !todasMarcadas}
+                  onChange={() => setMarcadas(todasMarcadas ? new Set() : new Set(filas.map((f) => f.placa)))}
+                  label="Seleccionar todos los vehículos de la lista"
+                />
+                <span className="mr-auto text-[13px] text-ink-soft">
+                  {seleccion.length > 0 ? (seleccion.length === 1 ? 'Saldrá el vehículo marcado.' : `Saldrán los ${seleccion.length} marcados.`) : `Saldrán los ${filas.length} de la lista. Marque algunos para sacar solo esos.`}
+                </span>
+                <Boton variante="verde" tamano="sm" onClick={exportar} cargando={exportando}>
+                  {!exportando && <FileSpreadsheet />}
+                  Exportar a Excel
+                </Boton>
+              </div>
+            )}
+            {filas.map((f) => <Fila key={f.placa} f={f} ficha={porPlaca.get(f.placa)} conRunt={conRunt} gestion={gestionDe(f)} marcada={marcadas.has(f.placa)} onMarcar={EXCEL_SOAT ? () => alternar(f.placa) : undefined} />)}
             <p className="text-[12px] text-ink-soft">
               {filas.length} {filas.length === 1 ? 'vehículo' : 'vehículos'}. El SOAT se busca por la placa entre los SOAT del mismo cliente: si se registró a nombre de otra persona, aparecerá como "sin SOAT".
             </p>
