@@ -1,3 +1,5 @@
+import { CargaPolizas } from '@/components/ui/progreso'
+import { NOVEDADES } from '@/lib/novedades'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AlertTriangle, CalendarClock, CalendarX2, CircleX, Clock, CloudOff, Download, FileSpreadsheet, Filter, FilterX, RefreshCw, Search, ShieldCheck, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -7,7 +9,7 @@ import { Boton } from '@/components/ui/button'
 import { Input } from '@/components/ui/campos'
 import { SelectorRango } from '@/components/ui/fecha'
 import { FiltroOpciones } from '@/components/ui/filtro-opciones'
-import { usePolizasTodas, useProgresoPolizas } from '@/datos/usePolizas'
+import { usePolizasTodas, useProgresoPolizas, useTotalPolizas } from '@/datos/usePolizas'
 import { aFecha, aISO, fmtFechaHora, hoy as hoyLocal } from '@/lib/fechas'
 import { fmtNum } from '@/lib/numeros'
 import { cn, mensajeError } from '@/lib/utils'
@@ -67,6 +69,7 @@ function useTextoConEspera(onConfirmar: (v: string) => void) {
 export default function Tablero() {
   const consulta = usePolizasTodas()
   const progreso = useProgresoPolizas()
+  const totalPolizas = useTotalPolizas()
 
   const [filtros, setFiltros] = useState<FiltrosReporte>(FILTROS_VACIOS)
   const cambiar = (parcial: Partial<FiltrosReporte>) => setFiltros((f) => ({ ...f, ...parcial }))
@@ -169,6 +172,8 @@ export default function Tablero() {
               Reintentar
             </Boton>
           </div>
+        ) : NOVEDADES ? (
+          <CargaPolizas cargadas={progreso} total={totalPolizas} />
         ) : (
           <>
             <div className="h-1 w-full overflow-hidden bg-muted">

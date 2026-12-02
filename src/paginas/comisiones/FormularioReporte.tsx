@@ -1,3 +1,5 @@
+import { CargaEstimada } from '@/components/ui/progreso'
+import { NOVEDADES } from '@/lib/novedades'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -401,6 +403,7 @@ function Editor({ reporte }: { reporte: ReportePago | null }) {
         />
       )}
       <Contenido className="flex flex-col gap-4">
+        {NOVEDADES && importando && <CargaEstimada titulo="Leyendo el reporte con IA…" esperado={35} />}
         {lineasPendientes.length > 0 && esNuevo && (
           <Aviso tono="navy" icono={<Sparkles />}>
             {lineasPendientes.length === 1 ? 'Se detectó 1 línea' : `Se detectaron ${lineasPendientes.length} líneas`} en el documento. Guarde el reporte para {lineasPendientes.length === 1 ? 'revisarla y crear el abono' : 'revisarlas y crear los abonos'}.

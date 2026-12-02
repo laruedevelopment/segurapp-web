@@ -1,3 +1,4 @@
+import { BarraPolizas } from '@/components/ui/progreso'
 import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
 import { etiquetaOrigen, etiquetaOrigenCorta } from './formulario/origen'
 import { nombreBien } from '@/lib/placa'
@@ -25,7 +26,7 @@ import {
 } from '@/datos/eliminacionLogica'
 import { contarPendientes } from '@/datos/pendientes'
 import { listarPolizasRecientes, listarTodasPolizas } from '@/datos/polizas'
-import { CLAVE_TODAS, usePolizasTodas, useProgresoPolizas } from '@/datos/usePolizas'
+import { CLAVE_TODAS, usePolizasTodas, useProgresoPolizas, useTotalPolizas } from '@/datos/usePolizas'
 import { aFecha, aFechaHora, fmtFecha, fmtFechaHora } from '@/lib/fechas'
 import { fmtDinero, fmtDoc, fmtNum } from '@/lib/numeros'
 import { esAdmin, useSesion, veComisiones } from '@/lib/sesion'
@@ -95,6 +96,7 @@ export default function ListaPolizas() {
 
   const todas = usePolizasTodas(quiereTodas && !busqueda)
   const progreso = useProgresoPolizas()
+  const totalPolizas = useTotalPolizas()
 
   const recientes = useQuery({
     queryKey: ['polizas', 'recientes'],
@@ -565,11 +567,14 @@ export default function ListaPolizas() {
           </div>
         )}
 
-        {cargandoTodas && (
-          <Aviso tono="navy" icono={<Download />}>
-            Cargando todas las pólizas… <b className="num">{fmtNum(progreso)}</b>
-          </Aviso>
-        )}
+        {cargandoTodas &&
+          (NOVEDADES ? (
+            <BarraPolizas cargadas={progreso} total={totalPolizas} titulo="Cargando todas las pólizas…" />
+          ) : (
+            <Aviso tono="navy" icono={<Download />}>
+              Cargando todas las pólizas… <b className="num">{fmtNum(progreso)}</b>
+            </Aviso>
+          ))}
         {!busqueda && !todas.data && !cargandoTodas && recientes.isSuccess && !completas && (
           <Aviso tono="navy" icono={<AlertCircle />}>
             <div className="flex flex-wrap items-center gap-2">

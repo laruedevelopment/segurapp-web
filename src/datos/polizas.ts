@@ -46,6 +46,14 @@ function filtroBusqueda(b: string) {
 
 const PAGINA = 1000
 
+/** Cuántas pólizas hay en total (para mostrar el porcentaje de la descarga). */
+export async function contarPolizas(signal?: AbortSignal): Promise<number | null> {
+  let q = db.from(VISTA).select('id', { count: 'exact', head: true })
+  if (signal) q = q.abortSignal(signal)
+  const { count, error } = await q
+  return error ? null : (count ?? null)
+}
+
 /**
  * Trae todas las pólizas (o las que coinciden con [busqueda]) paginando por
  * id (keyset): exacto aunque entren pólizas nuevas mientras carga.

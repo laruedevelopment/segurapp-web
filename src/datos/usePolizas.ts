@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { PolizaLista } from '@/lib/tipos'
 import { sinIdsEnCache } from './eliminacionLogica'
-import { listarPolizasPorIds, listarTodasPolizas } from './polizas'
+import { contarPolizas, listarPolizasPorIds, listarTodasPolizas } from './polizas'
+import { NOVEDADES } from '@/lib/novedades'
 
 // "Todas las pólizas" (~33 mil) descargadas una sola vez y compartidas por
 // Pólizas y Reportes. Pasados 15 minutos se vuelven a bajar solas; al
@@ -13,19 +14,28 @@ export const MINUTOS_POLIZAS = 15
 
 // Progreso de la descarga (cuántas van), para mostrar "Cargando 12.000…".
 let progreso = 0
+let total: number | null = null
 const oyentes = new Set<() => void>()
 function fijarProgreso(n: number) {
   progreso = n
   for (const o of oyentes) o()
 }
+const suscribir = (cb: () => void) => {
+  oyentes.add(cb)
+  return () => {
+    oyentes.delete(cb)
+  }
+}
 export function useProgresoPolizas() {
-  return useSyncExternalStore(
-    (cb) => {
-      oyentes.add(cb)
-      return () => oyentes.delete(cb)
-    },
-    () => progreso,
-  )
+  return useSyncExternalStore(suscribir, () => progreso)
+}
+/** Total de pólizas de la descarga en curso (null mientras no se sepa). */
+export function useTotalPolizas() {
+  return useSyncExternalStore(suscribir, () => total)
+}
+function fijarTotal(n: number | null) {
+  total = n
+  for (const o of oyentes) o()
 }
 
 export function usePolizasTodas(activo = true) {
@@ -34,6 +44,10 @@ export function usePolizasTodas(activo = true) {
     queryFn: async ({ signal }) => {
       fijarProgreso(0)
       idsQuitados.clear()
+      // El total se pide aparte y sin esperar: si falla, solo se pierde el porcentaje.
+      if (NOVEDADES) {
+        contarPolizas(signal).then(fijarTotal, () => fijarTotal(null))
+      }
       const r = (await listarTodasPolizas('', fijarProgreso, signal)).filter((p) => !idsQuitados.has(p.id))
       return { polizas: r, cargadasEn: new Date() }
     },

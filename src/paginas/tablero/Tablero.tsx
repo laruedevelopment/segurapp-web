@@ -1,3 +1,4 @@
+import { BarraPolizas, CargaPolizas } from '@/components/ui/progreso'
 import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
 import { lazy, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, FilterX, RefreshCw } from 'lucide-react'
@@ -6,7 +7,7 @@ import { Aviso, Cargando, Chip, MensajeError } from '@/components/ui/basicos'
 import { Boton } from '@/components/ui/button'
 import { Input } from '@/components/ui/campos'
 import { Diferida } from '@/components/layout/guardas'
-import { usePolizasTodas, useProgresoPolizas } from '@/datos/usePolizas'
+import { usePolizasTodas, useProgresoPolizas, useTotalPolizas } from '@/datos/usePolizas'
 import { aFecha, aISO, fmtFechaHora, hoy as hoyLocal } from '@/lib/fechas'
 import { causaAmigable } from '@/lib/errores'
 import { fmtEntero } from '@/paginas/dashboard/formato'
@@ -90,6 +91,7 @@ function useTextoConEspera(valor: string, onConfirmar: (v: string) => void) {
 export default function Tablero() {
   const consulta = usePolizasTodas()
   const progreso = useProgresoPolizas()
+  const totalPolizas = useTotalPolizas()
   const [filtros, setFiltros] = useEstadoSesion<FiltrosTablero>('tablero.filtros', FILTROS_TABLERO_VACIOS)
   const cambiar = (p: Partial<FiltrosTablero>) => setFiltros((f) => ({ ...f, ...p }))
   const [pestana, setPestana] = useEstadoSesion<Pestana>('tablero.pestana', 'resumen')
@@ -126,7 +128,11 @@ export default function Tablero() {
     return (
       <div className="flex h-full flex-col">
         <EncabezadoPagina titulo="Tablero gerencial" volver="/" />
-        <Cargando texto={progreso > 0 ? `Cargando el historial de pólizas… ${fmtEntero(progreso)}` : 'Cargando el historial de pólizas…'} />
+        {NOVEDADES ? (
+          <CargaPolizas cargadas={progreso} total={totalPolizas} />
+        ) : (
+          <Cargando texto={progreso > 0 ? `Cargando el historial de pólizas… ${fmtEntero(progreso)}` : 'Cargando el historial de pólizas…'} />
+        )}
       </div>
     )
   }
@@ -149,7 +155,8 @@ export default function Tablero() {
         }
       />
       <Contenido className="flex max-w-[1500px] flex-col gap-3">
-        {consulta.isFetching && <Aviso tono="navy">Recargando las pólizas… {fmtEntero(progreso)}</Aviso>}
+        {consulta.isFetching &&
+          (NOVEDADES ? <BarraPolizas cargadas={progreso} total={totalPolizas} titulo="Actualizando las pólizas…" /> : <Aviso tono="navy">Recargando las pólizas… {fmtEntero(progreso)}</Aviso>)}
         {consulta.isError && <Aviso icono={<AlertTriangle />}>No se pudieron recargar los datos. Se muestran los cargados antes.</Aviso>}
 
         {/* Filtros: los mismos para todas las pestañas */}

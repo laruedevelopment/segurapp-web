@@ -5,6 +5,8 @@ import { MESES, fmtFecha, hoy, parseFecha } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
 import { Boton } from './button'
 import { claseCampo } from './campos'
+import { CalendarioMeses } from './calendarioMes'
+import { NOVEDADES } from '@/lib/novedades'
 
 const DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 
@@ -113,6 +115,7 @@ export function InputFecha({
   const [texto, setTexto] = useState(fmtFecha(valor))
   const [abierto, setAbierto] = useState(false)
   const [anio, setAnio] = useState((valor ?? hoy()).getFullYear())
+  const [mes, setMes] = useState(valor ?? hoy())
   const [invalido, setInvalido] = useState(false)
 
   useEffect(() => {
@@ -141,7 +144,10 @@ export function InputFecha({
       open={abierto}
       onOpenChange={(v) => {
         setAbierto(v)
-        if (v) setAnio((valor ?? hoy()).getFullYear())
+        if (v) {
+          setAnio((valor ?? hoy()).getFullYear())
+          setMes(valor ?? hoy())
+        }
       }}
     >
       <div className={cn('relative', className)}>
@@ -175,20 +181,33 @@ export function InputFecha({
       </div>
       <Popover.Portal>
         <Popover.Content sideOffset={4} collisionPadding={12} className="z-50 rounded-xl border border-line bg-surface shadow-xl">
-          <CalendarioAnual
-            anio={anio}
-            setAnio={setAnio}
-            seleccion={{ desde: valor ?? null, hasta: null }}
-            onDia={(d) => {
-              onCambio(d)
-              setAbierto(false)
-            }}
-          />
+          {NOVEDADES ? (
+            <>
+              <CalendarioMeses visible={mes} onVisible={setMes} seleccion={{ desde: valor ?? null, hasta: null }} onDia={(d) => { onCambio(d); setAbierto(false) }} />
+              <div className="flex justify-between border-t border-line px-3 py-1.5">
+                <Boton variante="fantasma" tamano="sm" onClick={() => { onCambio(hoy()); setAbierto(false) }}>Hoy</Boton>
+                <Boton variante="fantasma" tamano="sm" disabled={!valor} onClick={() => { onCambio(null); setAbierto(false) }}>Borrar</Boton>
+              </div>
+            </>
+          ) : (
+            <CalendarioAnual
+              anio={anio}
+              setAnio={setAnio}
+              seleccion={{ desde: valor ?? null, hasta: null }}
+              onDia={(d) => {
+                onCambio(d)
+                setAbierto(false)
+              }}
+            />
+          )}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
   )
 }
+
+/** El primer clic marca "desde" y el segundo "hasta" (si es anterior, vuelve a empezar). */
+const escogerEnRango = (r: Rango, d: Date): Rango => (!r.desde || r.hasta || d < r.desde ? { desde: d, hasta: null } : { desde: r.desde, hasta: d })
 
 /** Botón que muestra un rango "desde – hasta" y lo edita con el calendario anual. */
 export function SelectorRango({
@@ -205,6 +224,7 @@ export function SelectorRango({
   const [abierto, setAbierto] = useState(false)
   const [borrador, setBorrador] = useState<Rango>(valor)
   const [anio, setAnio] = useState((valor.desde ?? hoy()).getFullYear())
+  const [mes, setMes] = useState(valor.desde ?? hoy())
   const tiene = valor.desde || valor.hasta
 
   return (
@@ -215,6 +235,7 @@ export function SelectorRango({
         if (v) {
           setBorrador(valor)
           setAnio((valor.desde ?? hoy()).getFullYear())
+          setMes(valor.desde ?? hoy())
         }
       }}
     >
@@ -252,16 +273,11 @@ export function SelectorRango({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content sideOffset={4} collisionPadding={12} className="z-50 rounded-xl border border-line bg-surface shadow-xl">
-          <CalendarioAnual
-            anio={anio}
-            setAnio={setAnio}
-            seleccion={borrador}
-            onDia={(d) =>
-              setBorrador((b) =>
-                !b.desde || b.hasta || d < b.desde ? { desde: d, hasta: null } : { desde: b.desde, hasta: d },
-              )
-            }
-          />
+          {NOVEDADES ? (
+            <CalendarioMeses meses={2} visible={mes} onVisible={setMes} seleccion={borrador} onDia={(d) => setBorrador((r) => escogerEnRango(r, d))} />
+          ) : (
+            <CalendarioAnual anio={anio} setAnio={setAnio} seleccion={borrador} onDia={(d) => setBorrador((r) => escogerEnRango(r, d))} />
+          )}
           <div className="flex items-center gap-2 border-t border-line px-3 py-2 text-[13px]">
             <span className="flex-1 text-ink-soft">
               Desde <b className="num text-ink">{fmtFecha(borrador.desde) || '—'}</b> hasta{' '}

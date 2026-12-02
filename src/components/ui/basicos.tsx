@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { NOVEDADES } from '@/lib/novedades'
+import { Barra, useSegundos } from './progreso'
+import { porcentajeEstimado } from './progresoLogica'
 
 export function Tarjeta({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={cn('rounded-xl border border-line bg-surface', className)}>{children}</div>
@@ -87,10 +90,25 @@ export function Chip({
 }
 
 export function Cargando({ texto = 'Cargando…', className }: { texto?: ReactNode; className?: string }) {
+  if (NOVEDADES) return <CargandoConAvance texto={texto} className={className} />
   return (
     <div role="status" className={cn('flex items-center justify-center gap-2 py-16 text-ink-soft', className)}>
       <Loader2 className="size-5 animate-spin text-navy" aria-hidden="true" />
       <span>{texto}</span>
+    </div>
+  )
+}
+
+function CargandoConAvance({ texto, className }: { texto: ReactNode; className?: string }) {
+  const segundos = useSegundos()
+  return (
+    <div role="status" className={cn('flex flex-col items-center justify-center gap-2.5 py-16 text-ink-soft', className)}>
+      <div className="flex items-center gap-2">
+        <Loader2 className="size-5 animate-spin text-navy" aria-hidden="true" />
+        <span>{texto}</span>
+      </div>
+      <Barra valor={porcentajeEstimado(segundos, 4)} className="max-w-56" />
+      {segundos >= 4 && <span className="num text-[12px]">Lleva {Math.floor(segundos)} s…</span>}
     </div>
   )
 }

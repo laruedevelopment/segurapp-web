@@ -5,6 +5,8 @@
 // La lógica pura (cálculos, validación, matching de la IA) está en
 // ./formulario/logica.ts y ./formulario/extraccion.ts, con sus pruebas.
 
+import { CargaEstimada } from '@/components/ui/progreso'
+import { NOVEDADES } from '@/lib/novedades'
 import HistorialPoliza from './HistorialPoliza'
 import { ES_PRUEBAS } from '@/lib/supabase'
 import { obtenerOrigenPoliza, marcarOrigenPoliza } from '@/datos/origen'
@@ -846,11 +848,14 @@ function FormularioPoliza({ polizaId, pendienteId, soatDe, soatFin, soatPlaca }:
       />
 
       <Contenido className="max-w-[1100px] flex-1 space-y-4">
-        {importando && (
-          <Aviso tono="navy" icono={<Sparkles />}>
-            Leyendo el documento con IA… puede tardar hasta un minuto. No cierre esta pantalla.
-          </Aviso>
-        )}
+        {importando &&
+          (NOVEDADES ? (
+            <CargaEstimada titulo="Leyendo el documento con IA…" esperado={25} />
+          ) : (
+            <Aviso tono="navy" icono={<Sparkles />}>
+              Leyendo el documento con IA… puede tardar hasta un minuto. No cierre esta pantalla.
+            </Aviso>
+          ))}
         {pendiente?.error_msg && (
           <Aviso icono={<Info />}>
             La lectura con IA de este archivo falló: <b>{pendiente.error_msg}</b>. Complete la póliza a mano.
