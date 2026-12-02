@@ -5,6 +5,8 @@ import { fmtEntero, fmtMonto, fmtPesosCompacto } from '@/paginas/dashboard/forma
 import { DashCard, GraficoColumnas, KpiTile, RankingBarras, Rejilla, type FilaRanking } from '@/paginas/dashboard/graficos'
 import { Chip } from '@/components/ui/basicos'
 import { alternarGrupo, type PropsTab } from './comun'
+import { AtencionResumen } from './AtencionResumen'
+import { NOVEDADES } from '@/lib/novedades'
 import { agruparTablero, comparacionDe, diasVence, filtrarTablero, porAnioInicio, totales, variacionPct, vencidasRecientes, type ModoComparar, type DimTablero, type Medida } from './logica'
 
 const TEXTO_MEDIDA: Record<Medida, string> = { valor: 'Valor póliza', prima: 'Prima', registros: 'Registros' }
@@ -113,6 +115,7 @@ export default function TabResumen({ filas, todas, filtros, cambiar, hoy }: Prop
           </DashCard>
         ))}
       </Rejilla>
+      {NOVEDADES && <AtencionResumen filas={filas} />}
       <p className="flex items-center gap-1.5 text-[12px] text-ink-soft">
         <CalendarClock className="size-3.5" /> Las cifras cambian con los filtros de arriba. Las anuladas no cuentan salvo que se marque "Incluir anuladas".
       </p>

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { db, fijarToken } from './supabase'
 import type { Usuario } from './tipos'
+import { olvidarVistas } from './estadoSesion'
 
 interface EstadoSesion {
   usuario: Usuario
@@ -145,6 +146,7 @@ export async function iniciarSesion(apodo: string, clave: string): Promise<Resul
 
 /** Olvida el usuario y vuelve a la clave pública. */
 export function cerrarSesion() {
+  olvidarVistas()
   sesion = null
   fijarToken(null)
   alCerrar?.()

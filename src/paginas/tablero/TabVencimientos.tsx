@@ -14,7 +14,9 @@ import { type FilaReporte } from '@/paginas/reportes/calculos'
 import { fmtEntero } from '@/paginas/dashboard/formato'
 import { cn } from '@/lib/utils'
 import type { PropsTab } from './comun'
-import { diasVence, filtrarTablero, nombreHojaVencimientos, totales, valorDe } from './logica'
+import { diasVence, filtrarTablero, nombreHojaVencimientos, sinRepetidos, totales, valorDe } from './logica'
+import { useEstadoSesion } from '@/lib/estadoSesion'
+import { NOVEDADES } from '@/lib/novedades'
 
 const GRUPOS: { sem: Semaforo; texto: string; clase: string }[] = [
   { sem: 'vencida', texto: 'vencidas', clase: 'bg-danger text-white' },
@@ -28,16 +30,18 @@ const bienDe = (r: FilaReporte) => nombreBien(r.p.bien_asegurado, r.p.nombre_ram
 /** Pólizas por vencer: la ventana se elige arriba en "F. vencimiento" (sin elegirla, los siguientes 12 meses). */
 export default function TabVencimientos({ todas, filtros, hoy }: PropsTab) {
   const navigate = useNavigate()
-  const [sem, setSem] = useState<Semaforo | null>(null)
+  const [sem, setSem] = useEstadoSesion<Semaforo | null>('tablero.venc.sem', null)
   const [exportando, setExportando] = useState(false)
   const sinVentana = !filtros.ffinRel && !filtros.ffinRango.desde && !filtros.ffinRango.hasta
 
   // Misma lista de pólizas con los filtros de arriba; si no hay ventana de vencimiento, la de 12 meses.
   const filas = useMemo(() => {
     const f = sinVentana ? { ...filtros, ffinRel: { sentido: 'siguiente' as const, n: 12, unidad: 'meses' as const } } : filtros
-    return filtrarTablero(todas, f, hoy)
-      .filter((r) => r.ffin)
-      .sort((a, b) => a.ffin!.getTime() - b.ffin!.getTime())
+    return sinRepetidos(
+      filtrarTablero(todas, f, hoy)
+        .filter((r) => r.ffin)
+        .sort((a, b) => a.ffin!.getTime() - b.ffin!.getTime()),
+    )
   }, [todas, filtros, hoy, sinVentana])
 
   const cuenta = (s: Semaforo) => filas.filter((r) => semaforo(diasVence(r, hoy) ?? 0) === s).length
@@ -63,10 +67,19 @@ export default function TabVencimientos({ todas, filtros, hoy }: PropsTab) {
       { id: 'nro', titulo: 'Nro. póliza', ancho: 170, celda: (r) => <span className="num truncate">{r.p.nro_poliza ?? 'sin número'}</span>, ordenar: (r) => r.p.nro_poliza ?? '' },
       { id: 'aseg', titulo: 'Aseguradora', ancho: 150, celda: (r) => <span className="truncate">{r.p.nombre_aseg ?? '—'}</span>, ordenar: (r) => (r.p.nombre_aseg ?? '').toLowerCase() },
       { id: 'ramo', titulo: 'Ramo', ancho: 150, celda: (r) => <span className="truncate">{r.p.nombre_ramo ?? '—'}</span>, ordenar: (r) => (r.p.nombre_ramo ?? '').toLowerCase() },
-      { id: 'asesor', titulo: 'Asesor', ancho: 150, celda: (r) => <span className="truncate">{r.p.nombre_asesor ?? '—'}</span>, ordenar: (r) => (r.p.nombre_asesor ?? '').toLowerCase() },
-      { id: 'tel', titulo: 'Teléfono', ancho: 130, celda: (r) => <span className="num">{r.p.tel_cliente ?? '—'}</span> },
-      { id: 'valor', titulo: 'Valor póliza', ancho: 130, alinear: 'der', celda: (r) => <span className="num">{fmtDinero(valorDe(r))}</span>, ordenar: valorDe },
-      { id: 'prima', titulo: 'Prima', ancho: 130, alinear: 'der', celda: (r) => <span className="num">{fmtDinero(r.prima)}</span>, ordenar: (r) => r.prima },
+      ...(NOVEDADES
+        ? ([
+            { id: 'prod', titulo: 'Producto', ancho: 170, celda: (r) => <span className="truncate">{r.p.nombre_prod ?? '—'}</span>, ordenar: (r) => (r.p.nombre_prod ?? '').toLowerCase() },
+            { id: 'prima', titulo: 'Prima', ancho: 130, alinear: 'der', celda: (r) => <span className="num">{fmtDinero(r.prima)}</span>, ordenar: (r) => r.prima },
+            { id: 'valor', titulo: 'Valor póliza', ancho: 130, alinear: 'der', celda: (r) => <span className="num">{fmtDinero(valorDe(r))}</span>, ordenar: valorDe },
+            { id: 'asesor', titulo: 'Asesor', ancho: 150, celda: (r) => <span className="truncate">{r.p.nombre_asesor ?? '—'}</span>, ordenar: (r) => (r.p.nombre_asesor ?? '').toLowerCase() },
+          ] satisfies Columna<FilaReporte>[])
+        : ([
+            { id: 'asesor', titulo: 'Asesor', ancho: 150, celda: (r) => <span className="truncate">{r.p.nombre_asesor ?? '—'}</span>, ordenar: (r) => (r.p.nombre_asesor ?? '').toLowerCase() },
+            { id: 'tel', titulo: 'Teléfono', ancho: 130, celda: (r) => <span className="num">{r.p.tel_cliente ?? '—'}</span> },
+            { id: 'valor', titulo: 'Valor póliza', ancho: 130, alinear: 'der', celda: (r) => <span className="num">{fmtDinero(valorDe(r))}</span>, ordenar: valorDe },
+            { id: 'prima', titulo: 'Prima', ancho: 130, alinear: 'der', celda: (r) => <span className="num">{fmtDinero(r.prima)}</span>, ordenar: (r) => r.prima },
+          ] satisfies Columna<FilaReporte>[])),
     ],
     [hoy],
   )
@@ -75,8 +88,9 @@ export default function TabVencimientos({ todas, filtros, hoy }: PropsTab) {
     setExportando(true)
     await new Promise((r) => setTimeout(r, 50))
     try {
-      const { descargarExcel } = await import('@/paginas/reportes/excel')
-      descargarExcel(visibles, visibles, hoy, nombreHojaVencimientos())
+      const { descargarExcel, descargarVencimientos } = await import('@/paginas/reportes/excel')
+      if (NOVEDADES) descargarVencimientos(visibles, hoy)
+      else descargarExcel(visibles, visibles, hoy, nombreHojaVencimientos())
       toast.success('Excel generado correctamente.')
     } catch (e) {
       toast.error(`Error al exportar: ${mensajeAmigable(e)}`)
@@ -124,7 +138,7 @@ export default function TabVencimientos({ todas, filtros, hoy }: PropsTab) {
           clave={(r) => r.p.id}
           alHacerClic={(r) => navigate(`/polizas/${r.p.id}`)}
           altoFila={40}
-          claveAnchos="tablero-vencimientos"
+          claveAnchos={NOVEDADES ? 'tablero-vencimientos-2' : 'tablero-vencimientos'}
           ordenInicial={{ columna: 'ffin', asc: true }}
           vacio="No hay pólizas por vencer en esta ventana."
         />

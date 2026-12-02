@@ -1,3 +1,5 @@
+import { quitarRepetidos } from './recordatoriosLogica'
+import { NOVEDADES } from '@/lib/novedades'
 import { nombreBien } from '@/lib/placa'
 import { useQuery } from '@tanstack/react-query'
 import { db } from '@/lib/supabase'
@@ -19,6 +21,8 @@ export interface Vencimiento {
   bien: string | null
   /** Anexos de la misma vigencia que se agrupan en esta fila (0 si no tiene). */
   anexos: number
+  /** Cuántas veces más está registrado el mismo SOAT o recordatorio. */
+  repetidas?: number
   prima: number
   vence: string
   dias: number
@@ -125,7 +129,22 @@ export async function listarVencimientos(rango?: RangoFechas): Promise<Vencimien
   const porId = new Map(polizas.map((p) => [p.id, p]))
   const colapsadas = colapsarAnexos(polizas.map((p) => ({ id: p.id, nro: p.nro_poliza, fin: p.ffin_poliza, bien: p.bien_asegurado, obs: p.obs_poliza, asegId: p.aseg_id })))
 
-  return colapsadas.map((c) => {
+  // El mismo SOAT o recordatorio registrado varias veces sale una sola vez (el que tenga seguimiento o número).
+  const unicas = NOVEDADES
+    ? quitarRepetidos(
+        colapsadas,
+        (c) => {
+          const p = porId.get(c.id)!
+          return { id: p.id, clienteId: p.cliente_id, ramo: p.nombre_ramo, producto: p.nombre_prod, bien: p.bien_asegurado, obs: p.obs_poliza, vence: p.ffin_poliza }
+        },
+        (c) => {
+          const p = porId.get(c.id)!
+          return (segPor.has(p.id) ? 4 : 0) + (p.nro_poliza ? 2 : 0) + (Number(p.prima_poliza ?? 0) > 0 ? 1 : 0)
+        },
+      )
+    : colapsadas.map((fila) => ({ fila, repetidas: 0 }))
+
+  return unicas.map(({ fila: c, repetidas }) => {
     const p = porId.get(c.id)!
     const s = segPor.get(p.id)
     const fin = aFecha(p.ffin_poliza)
@@ -143,6 +162,7 @@ export async function listarVencimientos(rango?: RangoFechas): Promise<Vencimien
       // Con anexos, el nombre trae las placas de todos los vehículos de la vigencia.
       bien: nombreBien(c.placas.length ? `${p.bien_asegurado ?? ''} ${c.placas.join(' ')}` : p.bien_asegurado, p.nombre_ramo, p.nombre_prod, null),
       anexos: c.anexos,
+      repetidas,
       prima: Number(p.prima_poliza ?? 0),
       vence: p.ffin_poliza,
       dias: fin ? diasEntre(h, fin) : 0,

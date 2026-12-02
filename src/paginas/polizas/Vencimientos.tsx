@@ -1,3 +1,4 @@
+import { useEstadoSesion } from '@/lib/estadoSesion'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -76,6 +77,7 @@ function Fila({ v, marcada, onMarcar }: { v: Vencimiento; marcada: boolean; onMa
             <Etiqueta tono={TONO[sem]}>{textoDias(v.dias)}</Etiqueta>
             <span className="text-[13px] text-ink-soft">{fmtFecha(aFecha(v.vence))}</span>
             {v.anexos > 0 && <Etiqueta tono="navy">+{v.anexos} {v.anexos === 1 ? 'anexo' : 'anexos'}</Etiqueta>}
+            {!!v.repetidas && <Etiqueta tono="navy">registrado {v.repetidas + 1} veces</Etiqueta>}
             <Etiqueta tono={cerrado ? 'verde' : v.estado === 'P' ? 'neutro' : 'navy'}>{etiquetaEstado(v.estado)}{v.renovadaAuto && v.estado === 'F' ? ' (ya hay una nueva)' : ''}</Etiqueta>
           </div>
           <div className="mt-1 font-semibold">{v.nombreCliente ?? '—'}</div>
@@ -154,8 +156,8 @@ function Fila({ v, marcada, onMarcar }: { v: Vencimiento; marcada: boolean; onMa
 
 /** Pólizas por vencer con semáforo y seguimiento de a quién ya se llamó. */
 export default function Vencimientos() {
-  const [rango, setRango] = useState(() => rangoPorDefecto(hoy()))
-  const [atajo, setAtajo] = useState<string | null>('defecto')
+  const [rango, setRango] = useEstadoSesion('venc.rango', () => rangoPorDefecto(hoy()))
+  const [atajo, setAtajo] = useEstadoSesion<string | null>('venc.atajo', 'defecto')
   const valido = rangoValido(rango)
   const consulta = useQuery({
     queryKey: [...CLAVE_VENCIMIENTOS, 'lista', rango.desde, rango.hasta],
@@ -167,8 +169,8 @@ export default function Vencimientos() {
   const semParam = params.get('sem')
   const sem: Semaforo | null = semParam === 'vencida' || semParam === 'rojo' || semParam === 'ambar' || semParam === 'verde' ? semParam : null
   const elegirSem = (s: Semaforo | null) => setParams(s ? { sem: s } : {}, { replace: true })
-  const [vista, setVista] = useState<Vista>('pendientes')
-  const [asesor, setAsesor] = useState<string | null>(null)
+  const [vista, setVista] = useEstadoSesion<Vista>('venc.vista', 'pendientes')
+  const [asesor, setAsesor] = useEstadoSesion<string | null>('venc.asesor', null)
   const todas = consulta.data
   const qc = useQueryClient()
   const [marcadas, setMarcadas] = useState<Set<number>>(new Set())

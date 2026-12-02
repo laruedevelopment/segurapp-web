@@ -3,7 +3,7 @@ import type { PolizaLista } from '@/lib/tipos'
 import { prepararFilas } from '@/paginas/reportes/calculos'
 import {
   FILTROS_TABLERO_VACIOS as V,
-  agruparTablero, arbolAnioMes, comparacionDe, filasHojaVencimientos, nombreHojaVencimientos, variacionPct, vencidasRecientes, contarActivos, filtrarTablero, opcionesTablero, rangoRelativo, textoRelativa, totales,
+  agruparTablero, arbolAnioMes, calidadDatos, cruceAsegRamo, porMesInicio, comparacionDe, filasHojaVencimientos, nombreHojaVencimientos, variacionPct, vencidasRecientes, contarActivos, filtrarTablero, opcionesTablero, rangoRelativo, textoRelativa, totales,
 } from './logica'
 
 const HOY = new Date(2026, 10, 19)
@@ -166,5 +166,24 @@ describe('hoja de vencimientos del Excel', () => {
   it('con ventana: todo lo filtrado que tiene fecha de vencimiento', () => {
     const f = { ...V, ffinRel: { sentido: 'anterior' as const, n: 120, unidad: 'dias' as const } }
     expect(filasHojaVencimientos(todas2, f, HOY)).toHaveLength(4) // las 4 con fecha: ya están filtradas por la ventana
+  })
+})
+
+describe('lo que venía del Dashboard y Reportes', () => {
+  const filas = prepararFilas([
+    { id: 1, nombre_aseg: 'SURA', nombre_ramo: 'VIDA', nombre_asesor: 'A', nombre_cliente: 'C', prima_poliza: 100, valor_poliza: 120, fini_poliza: '2026-03-10', ffin_poliza: '2027-03-10', fexp_poliza: '2026-03-01', fcreado: '2026-03-02T15:00:00Z', estado_poliza_id: 'C' },
+    { id: 2, nombre_aseg: 'SURA', nombre_ramo: 'HOGAR', prima_poliza: 0, valor_poliza: 0, fini_poliza: '2025-03-01', ffin_poliza: null, estado_poliza_id: 'C' },
+  ] as never)
+  it('filtra por fecha de expedición y de registro', () => {
+    const r = { desde: new Date(2026, 2, 1), hasta: new Date(2026, 2, 31) }
+    expect(filtrarTablero(filas, { ...V, fexp: r }, new Date(2026, 11, 2)).map((x) => x.p.id)).toEqual([1])
+    expect(filtrarTablero(filas, { ...V, freg: r }, new Date(2026, 11, 2)).map((x) => x.p.id)).toEqual([1])
+  })
+  it('mensual, cruce y calidad de datos', () => {
+    expect(porMesInicio(filas, 2026).prima[2]).toBe(100)
+    expect(porMesInicio(filas, 2025).registros[2]).toBe(1)
+    const c = cruceAsegRamo(filas, 'valor')
+    expect(c.celdas[c.aseg.indexOf('SURA')][c.ramo.indexOf('VIDA')]).toBe(120)
+    expect(calidadDatos(filas)).toMatchObject({ sinAsesor: 1, sinCliente: 1, sinPrima: 1, sinVencimiento: 1, sinRamo: 0 })
   })
 })

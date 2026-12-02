@@ -10,6 +10,7 @@ import { useConteoEliminaciones } from '@/datos/eliminacion'
 import { ES_PRUEBAS, MODO_DEMO } from '@/lib/supabase'
 import { esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import { cn } from '@/lib/utils'
+import { NOVEDADES } from '@/lib/novedades'
 
 function Acceso({ a, icono, titulo, detalle, color, contador }: { a: string; icono: ReactNode; titulo: string; detalle: string; color: string; contador?: number }) {
   return (
@@ -62,7 +63,9 @@ export default function Inicio() {
         />
         <TarjetaVencimientos resumen={vencimientos.data} urgentes={vencimientos.data?.urgentes} />
         <Acceso a="/polizas/soat" icono={<CarFront />} titulo="SOAT de los vehículos" detalle="Quién no tiene SOAT, a quién se le venció o vence pronto" color="bg-warning-soft text-warning" />
-        <Acceso a="/reportes" icono={<BarChart3 />} titulo="Reportes" detalle="Tablero y exportar a Excel" color="bg-navy-soft text-navy" />
+        {!(NOVEDADES && esAdmin(u)) && (
+          <Acceso a="/reportes" icono={<BarChart3 />} titulo="Reportes" detalle="Tablero y exportar a Excel" color="bg-navy-soft text-navy" />
+        )}
         <Acceso
           a="/casos"
           icono={<ClipboardCheck />}
@@ -83,11 +86,11 @@ export default function Inicio() {
         {ES_PRUEBAS && (
           <Acceso a="/oportunidades" icono={<Target />} titulo="Oportunidades SECOP" detalle="Contratos públicos nuevos: posibles clientes de pólizas" color="bg-green-soft text-green" />
         )}
-        {esAdmin(u) && (
+        {esAdmin(u) && !NOVEDADES && (
           <Acceso a="/dashboard" icono={<LayoutDashboard />} titulo="Dashboard gerencial" detalle="Producción, cartera, renovaciones y metas" color="bg-green-soft text-green" />
         )}
         {esAdmin(u) && (
-          <Acceso a="/tablero" icono={<LayoutDashboard />} titulo={MODO_DEMO ? 'Tablero gerencial' : 'Tablero gerencial (nuevo)'} detalle="El Power BI recreado y mejorado: valor y prima por dimensión, detalle y vencimientos" color="bg-green-soft text-green" />
+          <Acceso a="/tablero" icono={<LayoutDashboard />} titulo={MODO_DEMO || NOVEDADES ? 'Tablero gerencial' : 'Tablero gerencial (nuevo)'} detalle="El Power BI recreado y mejorado: valor y prima por dimensión, detalle y vencimientos" color="bg-green-soft text-green" />
         )}
         {veComisiones(u) && (comisionesRevisar.data ?? 0) > 0 && (
           <Acceso

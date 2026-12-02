@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { guardarSesion, leerSesion } from '@/lib/estadoSesion'
+import { NOVEDADES } from '@/lib/novedades'
 
 export interface Columna<T> {
   id: string
@@ -114,8 +116,27 @@ export function Tabla<T>({
   /** Si se indica, el usuario puede arrastrar el borde de cada encabezado y los anchos se recuerdan con esta clave. */
   claveAnchos?: string
 }) {
-  const [orden, setOrden] = useState<Orden | null>(ordenInicial ?? null)
+  const claveVista = NOVEDADES && claveAnchos ? claveAnchos : null
+  const [orden, setOrden] = useState<Orden | null>(() => (claveVista ? leerSesion<Orden | null>(`orden.${claveVista}`, ordenInicial ?? null) : (ordenInicial ?? null)))
   const contenedor = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (claveVista) guardarSesion(`orden.${claveVista}`, orden)
+  }, [claveVista, orden])
+  // Al volver a la pantalla, la lista queda donde se dejó.
+  const posicion = useRef<number | null>(null)
+  if (posicion.current === null) posicion.current = claveVista ? leerSesion(`scroll.${claveVista}`, 0) : 0
+  const hayFilas = filas.length > 0
+  useEffect(() => {
+    const el = contenedor.current
+    if (!claveVista || !el || !hayFilas) return
+    if (posicion.current) {
+      el.scrollTop = posicion.current
+      posicion.current = 0
+    }
+    const guardar = () => guardarSesion(`scroll.${claveVista}`, el.scrollTop)
+    el.addEventListener('scroll', guardar, { passive: true })
+    return () => el.removeEventListener('scroll', guardar)
+  }, [claveVista, hayFilas])
   const [ordenCols, setOrdenCols] = useState<string[]>(() => leerOrden(claveAnchos))
   const [arrastrando, setArrastrando] = useState<string | null>(null)
   const columnas = useMemo(() => (claveAnchos ? ordenarColumnas(columnasBase, ordenCols) : columnasBase), [columnasBase, ordenCols, claveAnchos])

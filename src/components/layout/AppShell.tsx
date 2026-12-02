@@ -9,6 +9,7 @@ import { useCasosPendientes } from '@/datos/casos'
 import { useConteoEliminaciones } from '@/datos/eliminacion'
 import { cerrarSesion, esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import { ES_PRUEBAS, MODO_DEMO } from '@/lib/supabase'
+import { NOVEDADES } from '@/lib/novedades'
 import { cn } from '@/lib/utils'
 
 interface ItemMenu {
@@ -58,7 +59,8 @@ export function AppShell() {
     { a: '/', texto: 'Inicio', icono: <Home /> },
     { a: '/polizas', texto: 'Pólizas', icono: <ReceiptText />, excluir: '/polizas/eliminaciones' },
     { a: '/catalogos', texto: 'Catálogos', icono: <FolderOpen /> },
-    { a: '/reportes', texto: 'Reportes', icono: <BarChart3 /> },
+    // Con las novedades, el administrador tiene un solo tablero; los demás roles siguen con Reportes.
+    { a: '/reportes', texto: 'Reportes', icono: <BarChart3 />, visible: !(NOVEDADES && esAdmin(usuario)) },
     { a: '/comisiones', texto: 'Reportes de Comisiones', icono: <WalletCards />, visible: veComisiones(usuario) },
     { a: '/facturas', texto: 'Facturas', icono: <FileSpreadsheet />, visible: veComisiones(usuario) },
     { a: '/casos', texto: 'Casos por revisar', icono: <ClipboardCheck />, contador: casos.data },
@@ -71,9 +73,9 @@ export function AppShell() {
     },
     { a: '/oportunidades', texto: 'Oportunidades SECOP', icono: <Target />, visible: ES_PRUEBAS },
     { a: '/consumo', texto: 'Consumo de IA', icono: <Gauge />, visible: esAdmin(usuario) },
-    { a: '/dashboard', texto: 'Dashboard gerencial', icono: <LayoutDashboard />, visible: esAdmin(usuario) },
+    { a: '/dashboard', texto: 'Dashboard gerencial', icono: <LayoutDashboard />, visible: esAdmin(usuario) && !NOVEDADES },
     { a: '/empresa', texto: 'Datos de la empresa', icono: <Building2 />, visible: esAdmin(usuario) && ES_PRUEBAS },
-    { a: '/tablero', texto: MODO_DEMO ? 'Tablero gerencial' : 'Tablero gerencial (nuevo)', icono: <LayoutDashboard />, visible: esAdmin(usuario) },
+    { a: '/tablero', texto: MODO_DEMO || NOVEDADES ? 'Tablero gerencial' : 'Tablero gerencial (nuevo)', icono: <LayoutDashboard />, visible: esAdmin(usuario) },
   ]
 
   const salir = () => {

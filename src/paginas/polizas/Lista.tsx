@@ -31,6 +31,8 @@ import { fmtDinero, fmtDoc, fmtNum } from '@/lib/numeros'
 import { esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import type { PolizaLista } from '@/lib/tipos'
 import { useEsAncha, useMediaQuery } from '@/lib/useMediaQuery'
+import { useEstadoSesion } from '@/lib/estadoSesion'
+import { NOVEDADES } from '@/lib/novedades'
 import { mensajeError } from '@/lib/utils'
 import DialogoEliminar from './DialogoEliminar'
 import { alternarTodasVisibles, estadoSeleccionVisibles } from './seleccionLogica'
@@ -57,14 +59,15 @@ interface AccionLista {
 export default function ListaPolizas() {
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const [texto, setTexto] = useState('')
-  const [busqueda, setBusqueda] = useState('')
+  // La búsqueda y los filtros se conservan al entrar a una póliza y volver.
+  const [texto, setTexto] = useEstadoSesion('polizas.texto', '')
+  const [busqueda, setBusqueda] = useState(() => texto.trim())
   const [quiereTodas, setQuiereTodas] = useState(() => !!qc.getQueryData(CLAVE_TODAS))
-  const [fCliente, setFCliente] = useState('')
-  const [fAseg, setFAseg] = useState<string | null>(null)
-  const [fRamo, setFRamo] = useState<string | null>(null)
-  const [fProd, setFProd] = useState<string | null>(null)
-  const [fAsesor, setFAsesor] = useState<string | null>(null)
+  const [fCliente, setFCliente] = useEstadoSesion('polizas.cliente', '')
+  const [fAseg, setFAseg] = useEstadoSesion<string | null>('polizas.aseg', null)
+  const [fRamo, setFRamo] = useEstadoSesion<string | null>('polizas.ramo', null)
+  const [fProd, setFProd] = useEstadoSesion<string | null>('polizas.prod', null)
+  const [fAsesor, setFAsesor] = useEstadoSesion<string | null>('polizas.asesor', null)
   const clienteDiferido = useDeferredValue(fCliente)
 
   // Selección para eliminar (la autoriza un administrador).
@@ -184,6 +187,10 @@ export default function ListaPolizas() {
   }
 
   const limpiarFiltros = () => {
+    if (NOVEDADES) {
+      setTexto('')
+      setBusqueda('')
+    }
     setFCliente('')
     setFAseg(null)
     setFRamo(null)
@@ -513,10 +520,10 @@ export default function ListaPolizas() {
           <FiltroOpciones etiqueta="Ramo" valor={fRamo} opciones={opciones.ramo} onCambio={setFRamo} />
           <FiltroOpciones etiqueta="Producto" valor={fProd} opciones={opciones.prod} onCambio={setFProd} />
           <FiltroOpciones etiqueta="Asesor" valor={fAsesor} opciones={opciones.asesor} onCambio={setFAsesor} />
-          {hayFiltros && (
-            <Boton variante="fantasma" tamano="sm" onClick={limpiarFiltros}>
+          {(hayFiltros || (NOVEDADES && !!texto)) && (
+            <Boton variante={NOVEDADES ? 'secundario' : 'fantasma'} tamano="sm" onClick={limpiarFiltros}>
               <X />
-              Limpiar
+              {NOVEDADES ? 'Limpiar búsqueda y filtros' : 'Limpiar'}
             </Boton>
           )}
         </div>

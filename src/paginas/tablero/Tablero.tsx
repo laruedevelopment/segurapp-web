@@ -12,6 +12,8 @@ import { causaAmigable } from '@/lib/errores'
 import { fmtEntero } from '@/paginas/dashboard/formato'
 import { prepararFilas, type EstadoVigencia } from '@/paginas/reportes/calculos'
 import { cn } from '@/lib/utils'
+import { useEstadoSesion } from '@/lib/estadoSesion'
+import { NOVEDADES } from '@/lib/novedades'
 import { FiltroAnioMes } from './FiltroAnioMes'
 import { FiltroFechas } from './FiltroFechas'
 import { FiltroMulti } from './FiltroMulti'
@@ -88,9 +90,9 @@ function useTextoConEspera(valor: string, onConfirmar: (v: string) => void) {
 export default function Tablero() {
   const consulta = usePolizasTodas()
   const progreso = useProgresoPolizas()
-  const [filtros, setFiltros] = useState<FiltrosTablero>(FILTROS_TABLERO_VACIOS)
+  const [filtros, setFiltros] = useEstadoSesion<FiltrosTablero>('tablero.filtros', FILTROS_TABLERO_VACIOS)
   const cambiar = (p: Partial<FiltrosTablero>) => setFiltros((f) => ({ ...f, ...p }))
-  const [pestana, setPestana] = useState<Pestana>('resumen')
+  const [pestana, setPestana] = useEstadoSesion<Pestana>('tablero.pestana', 'resumen')
   const [busqueda, setBusqueda] = useTextoConEspera(filtros.busqueda, (v) => cambiar({ busqueda: v }))
   const [bien, setBien] = useTextoConEspera(filtros.bien, (v) => cambiar({ bien: v }))
 
@@ -162,6 +164,12 @@ export default function Tablero() {
             onRelativa={(r) => cambiar({ ffinRel: r })}
             atajos={[...ATAJOS_VENC].map((a) => ({ texto: a.texto, relativa: { ...a.relativa } }))}
           />
+          {NOVEDADES && (
+            <>
+              <FiltroFechas etiqueta="F. expedición" rango={filtros.fexp} onRango={(r) => cambiar({ fexp: r })} />
+              <FiltroFechas etiqueta="F. registro" rango={filtros.freg} onRango={(r) => cambiar({ freg: r })} />
+            </>
+          )}
           {DIMENSIONES.map((d) => (
             <FiltroMulti key={d.id} etiqueta={d.texto} opciones={opciones[d.id]} seleccion={filtros[d.id]} onCambio={(v) => cambiar({ [d.id]: v } as Partial<FiltrosTablero>)} />
           ))}
@@ -190,7 +198,7 @@ export default function Tablero() {
           </div>
           {activos > 0 && (
             <Boton variante="fantasma" tamano="sm" className="ml-auto" onClick={limpiar}>
-              <FilterX /> Limpiar ({activos})
+              <FilterX /> {NOVEDADES ? 'Limpiar filtros' : 'Limpiar'} ({activos})
             </Boton>
           )}
         </div>

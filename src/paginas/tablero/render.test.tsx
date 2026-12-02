@@ -44,7 +44,12 @@ const todas = prepararFilas([
   pol(3, { nombre_ramo: 'LIVIANOS', nombre_aseg: 'SURA', nombre_cliente: 'ZOE', bien_asegurado: 'MAZDA KTL356', fini_poliza: '2024-01-01', ffin_poliza: '2026-09-01' }),
 ])
 const props = (): PropsTab => ({ filas: filtrarTablero(todas, FILTROS_TABLERO_VACIOS, HOY), todas, filtros: FILTROS_TABLERO_VACIOS, cambiar: () => {}, hoy: HOY })
-const dibujar = (el: React.ReactElement) => renderToString(<MemoryRouter>{el}</MemoryRouter>)
+const dibujar = (el: React.ReactElement) =>
+  renderToString(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>{el}</MemoryRouter>
+    </QueryClientProvider>,
+  )
 
 describe('pestañas del tablero', () => {
   it('Resumen', () => {

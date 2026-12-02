@@ -1,5 +1,6 @@
 import { db } from '@/lib/supabase'
 import { hoy } from '@/lib/fechas'
+import { NOVEDADES } from '@/lib/novedades'
 import { cruzarSoat, type FilaSoat, type SoatRegistro, type VehiculoPoliza } from './soatLogica'
 
 export const CLAVE_SOAT = ['soat-todo-riesgo'] as const
@@ -62,17 +63,16 @@ export async function listarSoatVehiculos(): Promise<FilaSoat[]> {
   const soats: SoatRegistro[] = []
   for (let i = 0; i < clientes.length; i += 40) {
     const lote = clientes.slice(i, i + 40)
-    const filas = await paginar<{ cliente_id: number | null; bien_asegurado: string | null; ffin_poliza: string | null }>((d, a) =>
-      db
-        .from('vw_polizas_busqueda')
-        .select('cliente_id, bien_asegurado, ffin_poliza')
-        .eq('nombre_ramo', 'SOAT')
+    const filas = await paginar<{ cliente_id: number | null; bien_asegurado: string | null; ffin_poliza: string | null }>((d, a) => {
+      const base = db.from('vw_polizas_busqueda').select('cliente_id, bien_asegurado, ffin_poliza')
+      // Con las novedades también cuentan los SOAT anotados como recordatorio (producto con "SOAT").
+      return (NOVEDADES ? base.or('nombre_ramo.eq.SOAT,nombre_prod.ilike.*SOAT*') : base.eq('nombre_ramo', 'SOAT'))
         .neq('estado_poliza_id', 'A')
         .not('ffin_poliza', 'is', null)
         .in('cliente_id', lote)
         .order('id')
-        .range(d, a),
-    )
+        .range(d, a)
+    })
     for (const f of filas) if (f.ffin_poliza) soats.push({ clienteId: f.cliente_id, bien: f.bien_asegurado, vence: f.ffin_poliza })
   }
   return cruzarSoat(vehiculos, soats, h)

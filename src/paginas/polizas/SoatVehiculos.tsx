@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEstadoSesion } from '@/lib/estadoSesion'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, MessageCircle, Phone, Plus, RefreshCw } from 'lucide-react'
@@ -84,9 +85,9 @@ function Fila({ f }: { f: FilaSoat }) {
 /** Vehículos asegurados con nosotros y el estado de su SOAT: quién no tiene, a quién se le venció o vence pronto. */
 export default function SoatVehiculos() {
   const consulta = useQuery({ queryKey: CLAVE_SOAT, queryFn: listarSoatVehiculos, refetchOnMount: 'always' })
-  const [estado, setEstado] = useState<EstadoSoat | null>('sin')
-  const [soloTodoRiesgo, setSoloTodoRiesgo] = useState(false)
-  const [q, setQ] = useState('')
+  const [estado, setEstado] = useEstadoSesion<EstadoSoat | null>('soat.estado', 'sin')
+  const [soloTodoRiesgo, setSoloTodoRiesgo] = useEstadoSesion('soat.todoRiesgo', false)
+  const [q, setQ] = useEstadoSesion('soat.q', '')
   const todas = consulta.data
   const base = useMemo(() => {
     const t = q.trim().toLowerCase()

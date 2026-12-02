@@ -143,7 +143,12 @@ describe('excel', () => {
     expect(construirLibro(prepararFilas([pol({ id: 8, prima_poliza: 1875673 })]), [], HOY).Sheets['Pólizas']['K2']).toMatchObject({ v: 1875673, z: '#,##0' })
     expect(ws['I2']).toBeUndefined()
     const v = wb.Sheets['Vencimientos']
-    expect(v['I2']).toMatchObject({ t: 'n', v: 10 })
+    expect(['A1', 'B1', 'C1', 'D1', 'E1', 'F1', 'G1', 'H1', 'I1', 'J1', 'K1', 'L1'].map((c) => v[c].v)).toEqual(
+      ['Vence', 'F. Vencimiento', 'Cliente', 'Bien Asegurado', 'Código', 'Nro Póliza', 'Aseguradora', 'Ramo', 'Producto', 'Prima', 'Valor Póliza', 'Asesor'],
+    )
+    expect(v['M1']).toBeUndefined()
+    expect(v['A2']).toMatchObject({ v: 'En 10 días' })
+    expect(v['B2']).toMatchObject({ t: 'n', v: serialExcel(new Date(2026, 9, 5)) })
     // Se puede escribir sin errores.
     expect(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }).byteLength).toBeGreaterThan(0)
   })

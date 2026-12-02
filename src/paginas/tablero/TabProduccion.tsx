@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Boton } from '@/components/ui/button'
 import { Chip } from '@/components/ui/basicos'
 import { Tabla, type Columna } from '@/components/ui/tabla'
@@ -7,11 +7,14 @@ import { fmtEntero, fmtPesosCompacto } from '@/paginas/dashboard/formato'
 import { DashCard, RankingBarras, type FilaRanking } from '@/paginas/dashboard/graficos'
 import { alternarGrupo, type PropsTab } from './comun'
 import { DIMENSIONES, MEDIDAS, agruparTablero, type DimTablero, type GrupoTablero, type Medida } from './logica'
+import { ComparacionMensual, CruceAsegRamo } from './ProduccionExtras'
+import { useEstadoSesion } from '@/lib/estadoSesion'
+import { NOVEDADES } from '@/lib/novedades'
 
 /** Como la página "Valor Pólizas, Peso y Registros" del Power BI, con las cinco dimensiones y las tres medidas. */
-export default function TabProduccion({ filas, filtros, cambiar }: PropsTab) {
-  const [dim, setDim] = useState<DimTablero>('ramo')
-  const [medida, setMedida] = useState<Medida>('valor')
+export default function TabProduccion({ filas, todas, filtros, cambiar, hoy }: PropsTab) {
+  const [dim, setDim] = useEstadoSesion<DimTablero>('tablero.prod.dim', 'ramo')
+  const [medida, setMedida] = useEstadoSesion<Medida>('tablero.prod.medida', 'valor')
   const grupos = useMemo(() => agruparTablero(filas, dim, medida), [filas, dim, medida])
   const info = DIMENSIONES.find((d) => d.id === dim)!
   const tocar = (n: string) => cambiar(alternarGrupo(filtros, dim, n))
@@ -63,6 +66,9 @@ export default function TabProduccion({ filas, filtros, cambiar }: PropsTab) {
           maxFilas={15}
         />
       </DashCard>
+
+      {NOVEDADES && <ComparacionMensual todas={todas} filtros={filtros} hoy={hoy} />}
+      {NOVEDADES && <CruceAsegRamo filas={filas} medida={medida} cambiar={cambiar} />}
 
       <DashCard titulo={`Detalle por ${info.texto.toLowerCase()}`} subtitulo="Todas las filas. Toque el encabezado para ordenar y una fila para filtrar.">
         <div className="h-[460px]">

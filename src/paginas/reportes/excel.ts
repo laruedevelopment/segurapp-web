@@ -8,6 +8,8 @@ import { nombreBien } from '@/lib/placa'
 import * as XLSX from 'xlsx'
 import type { CellObject, WorkSheet } from 'xlsx'
 import { agrupar, diasParaVencer, type Dimension, type FilaReporte } from './calculos'
+import { textoDias } from '@/datos/vencimientosLogica'
+import { NOVEDADES } from '@/lib/novedades'
 
 const FMT_FECHA = 'dd/mm/yyyy'
 const FMT_FECHA_HORA = 'dd/mm/yyyy hh:mm'
@@ -91,6 +93,10 @@ export function construirLibro(filas: FilaReporte[], porVencer: FilaReporte[], h
   XLSX.utils.book_append_sheet(wb, hojaGrupo(filas, 'aseg', 'Aseguradora'), 'Por Aseguradora')
   XLSX.utils.book_append_sheet(wb, hojaGrupo(filas, 'ramo', 'Ramo'), 'Por Ramo')
   XLSX.utils.book_append_sheet(wb, hojaGrupo(filas, 'asesor', 'Asesor'), 'Por Asesor')
+  if (NOVEDADES) {
+    XLSX.utils.book_append_sheet(wb, hojaVencimientos(porVencer, hoy), nombreHojaVencimientos)
+    return wb
+  }
   XLSX.utils.book_append_sheet(
     wb,
     hoja(
@@ -117,7 +123,51 @@ export function construirLibro(filas: FilaReporte[], porVencer: FilaReporte[], h
   return wb
 }
 
+/** Hoja de vencimientos y recordatorios, en el orden pedido por la agencia (sin teléfono). */
+function hojaVencimientos(filas: FilaReporte[], hoy: Date): WorkSheet {
+  return hoja(
+    [
+      ['Vence', 'F. Vencimiento', 'Cliente', 'Bien Asegurado', 'Código', 'Nro Póliza', 'Aseguradora', 'Ramo', 'Producto', 'Prima', 'Valor Póliza', 'Asesor'],
+      ...filas.map((r) => {
+        const p = r.p
+        const dias = diasParaVencer(r, hoy)
+        return [
+          dias == null ? '' : textoDias(dias),
+          fecha(r.ffin),
+          texto(p.nombre_cliente),
+          texto(nombreBien(p.bien_asegurado, p.nombre_ramo, p.nombre_prod, p.obs_poliza)),
+          p.id,
+          texto(p.nro_poliza),
+          texto(p.nombre_aseg),
+          texto(p.nombre_ramo),
+          texto(p.nombre_prod),
+          dinero(r.prima),
+          dinero(p.valor_poliza ?? 0),
+          texto(p.nombre_asesor),
+        ]
+      }),
+    ],
+    [18, 14, 34, 28, 9, 22, 24, 20, 26, 14, 14, 24],
+  )
+}
+
+export function construirLibroVencimientos(filas: FilaReporte[], hoy: Date): XLSX.WorkBook {
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, hojaVencimientos(filas, hoy), 'Vencimientos')
+  return wb
+}
+
 const dos = (n: number) => String(n).padStart(2, '0')
+
+const marcaHora = () => {
+  const n = new Date()
+  return `${n.getFullYear()}${dos(n.getMonth() + 1)}${dos(n.getDate())}_${dos(n.getHours())}${dos(n.getMinutes())}`
+}
+
+/** Genera y descarga vencimientos_AAAAMMDD_HHMM.xlsx (una sola hoja). */
+export function descargarVencimientos(filas: FilaReporte[], hoy: Date) {
+  XLSX.writeFile(construirLibroVencimientos(filas, hoy), `vencimientos_${marcaHora()}.xlsx`, { compression: true })
+}
 
 /** Genera y descarga polizas_AAAAMMDD_HHMM.xlsx. */
 export function descargarExcel(filas: FilaReporte[], porVencer: FilaReporte[], hoy: Date, nombreHojaVencimientos?: string) {

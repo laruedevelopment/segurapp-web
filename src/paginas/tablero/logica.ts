@@ -2,7 +2,9 @@
 // filtros de selección múltiple, fechas relativas, agrupación por cinco dimensiones y totales.
 // Sin React: se prueba con vitest en logica.test.ts.
 
+import { quitarRepetidos } from '@/datos/recordatoriosLogica'
 import { renovadasAutomaticamente, type PolizaClave } from '@/datos/vencimientosLogica'
+import { NOVEDADES } from '@/lib/novedades'
 import { diasEntre, fmtFecha, sumarAnios } from '@/lib/fechas'
 import type { PolizaLista } from '@/lib/tipos'
 import { SIN_RANGO, enRango, esAnulada, type EstadoVigencia, type FilaReporte, type RangoFechas } from '@/paginas/reportes/calculos'
@@ -103,6 +105,9 @@ export interface FiltrosTablero {
   fini: RangoFechas
   ffinRango: RangoFechas
   ffinRel: FechaRelativa | null
+  /** Fecha de expedición y fecha de registro en el sistema (como en Reportes). */
+  fexp: RangoFechas
+  freg: RangoFechas
   bien: string
   busqueda: string
   estado: EstadoVigencia
@@ -124,6 +129,8 @@ export const FILTROS_TABLERO_VACIOS: FiltrosTablero = {
   fini: SIN_RANGO,
   ffinRango: SIN_RANGO,
   ffinRel: null,
+  fexp: SIN_RANGO,
+  freg: SIN_RANGO,
   bien: '',
   busqueda: '',
   estado: 'todas',
@@ -139,7 +146,7 @@ export function contarActivos(f: FiltrosTablero): number {
   const r = (x: RangoFechas) => (x.desde || x.hasta ? 1 : 0)
   return (
     (f.aseg.length ? 1 : 0) + (f.ramo.length ? 1 : 0) + (f.prod.length ? 1 : 0) + (f.asesor.length ? 1 : 0) + (f.cliente.length ? 1 : 0) +
-    (f.anios.length || f.meses.length ? 1 : 0) + r(f.fini) + (f.ffinRel || r(f.ffinRango) ? 1 : 0) +
+    (f.anios.length || f.meses.length ? 1 : 0) + r(f.fini) + (f.ffinRel || r(f.ffinRango) ? 1 : 0) + r(f.fexp) + r(f.freg) +
     (f.bien.trim() ? 1 : 0) + (f.busqueda.trim() ? 1 : 0) + (f.estado !== 'todas' ? 1 : 0) + (f.incluirAnuladas ? 1 : 0) + (f.soloConInicio ? 1 : 0) + (f.origen !== 'todos' ? 1 : 0)
   )
 }
@@ -184,6 +191,8 @@ export function filtrarTablero(filas: FilaReporte[], f: FiltrosTablero, hoy: Dat
     if (f.origen === 'sin' ? !!p.origen : f.origen !== 'todos' && p.origen !== f.origen) return false
     if (!enRango(r.fini, f.fini)) return false
     if (!enRango(r.ffin, rv)) return false
+    if (!enRango(r.fexp, f.fexp)) return false
+    if (!enRango(r.fcreado, f.freg)) return false
     if (bien && !sinTildes(p.bien_asegurado ?? '').includes(bien)) return false
     if (busqueda && !coincideBusqueda(p, busqueda)) return false
     if (f.estado === 'vigentes' && (!r.ffin || r.ffin.getTime() < tHoy)) return false
@@ -382,5 +391,56 @@ export function filasHojaVencimientos(filas: FilaReporte[], f: FiltrosTablero, h
   const base = hayVentanaVencimiento(f)
     ? filas.filter((r) => r.ffin)
     : filas.filter((r) => enRango(r.ffin, rangoRelativo({ sentido: 'siguiente', n: 12, unidad: 'meses' }, hoy)))
-  return [...base].sort((a, b) => a.ffin!.getTime() - b.ffin!.getTime())
+  return sinRepetidos([...base].sort((a, b) => a.ffin!.getTime() - b.ffin!.getTime()))
+}
+
+/** El mismo SOAT o recordatorio registrado varias veces cuenta una sola vez. */
+export function sinRepetidos(filas: FilaReporte[]): FilaReporte[] {
+  if (!NOVEDADES) return filas
+  return quitarRepetidos(
+    filas,
+    (r) => ({ id: r.p.id, clienteId: r.p.cliente_id, ramo: r.p.nombre_ramo, producto: r.p.nombre_prod, bien: r.p.bien_asegurado, obs: r.p.obs_poliza, vence: r.p.ffin_poliza }),
+    (r) => (r.p.nro_poliza ? 2 : 0) + (r.prima > 0 ? 1 : 0),
+  ).map((x) => x.fila)
+}
+
+// ── Lo que estaba en el Dashboard gerencial ─────────────────────────────────
+
+/** Prima y registros por mes de inicio de un año (12 posiciones). */
+export function porMesInicio(filas: FilaReporte[], anio: number): { prima: number[]; registros: number[] } {
+  const prima = new Array<number>(12).fill(0)
+  const registros = new Array<number>(12).fill(0)
+  for (const r of filas) {
+    if (!r.fini || r.fini.getFullYear() !== anio) continue
+    prima[r.fini.getMonth()] += r.prima
+    registros[r.fini.getMonth()]++
+  }
+  return { prima, registros }
+}
+
+/** Cruce aseguradora × ramo con los [n] mayores de cada eje. */
+export function cruceAsegRamo(filas: FilaReporte[], medida: Medida, n = 8): { aseg: string[]; ramo: string[]; celdas: number[][] } {
+  const aseg = agruparTablero(filas, 'aseg', medida).slice(0, n).map((g) => g.nombre)
+  const ramo = agruparTablero(filas, 'ramo', medida).slice(0, n).map((g) => g.nombre)
+  const celdas = aseg.map(() => ramo.map(() => 0))
+  for (const r of filas) {
+    const i = aseg.indexOf(etiquetaDim('aseg', r.p))
+    const j = ramo.indexOf(etiquetaDim('ramo', r.p))
+    if (i < 0 || j < 0) continue
+    celdas[i][j] += medida === 'valor' ? valorDe(r) : medida === 'prima' ? r.prima : 1
+  }
+  return { aseg, ramo, celdas }
+}
+
+/** Campos por completar en las pólizas (afectan la precisión del tablero). */
+export function calidadDatos(filas: FilaReporte[]) {
+  const c = { sinAsesor: 0, sinRamo: 0, sinCliente: 0, sinPrima: 0, sinVencimiento: 0 }
+  for (const r of filas) {
+    if (!r.p.nombre_asesor?.trim()) c.sinAsesor++
+    if (!r.p.nombre_ramo?.trim()) c.sinRamo++
+    if (!r.p.nombre_cliente?.trim()) c.sinCliente++
+    if (!r.prima) c.sinPrima++
+    if (!r.ffin) c.sinVencimiento++
+  }
+  return { ...c, problemas: c.sinAsesor + c.sinRamo + c.sinCliente + c.sinPrima + c.sinVencimiento }
 }
