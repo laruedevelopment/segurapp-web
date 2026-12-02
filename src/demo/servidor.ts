@@ -125,10 +125,11 @@ const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms))
 async function funcion(nombre: string, cuerpo: string | null = null): Promise<unknown> {
   if (nombre === 'consultar-runt') {
     await pausa(1800)
-    const placa = String((JSON.parse(cuerpo ?? '{}') as { placa?: string }).placa ?? 'ABC123')
+    const pedido = JSON.parse(cuerpo ?? '{}') as { placa?: string; polizaId?: number; propietario?: { tipo: string; numero: string } }
+    const placa = String(pedido.placa ?? 'ABC123')
     const h = hoy()
     const vence = iso(new Date(h.getFullYear(), h.getMonth() + 7, h.getDate()))
-    return {
+    const respuesta = {
       guardado: false,
       registro: {
         placa, encontrado: true, consultado_en: new Date().toISOString(), soat_vence: vence, soat_aseguradora: 'ASEGURADORA DEMO', soat_numero: '88001234', rtm_vence: vence,
@@ -139,6 +140,13 @@ async function funcion(nombre: string, cuerpo: string | null = null): Promise<un
         },
       },
     }
+    // Se guarda como en el servidor real, para que la pantalla lo muestre al recargar los datos.
+    T.vehiculos_runt = [...T.vehiculos_runt.filter((x) => x.placa !== placa), respuesta.registro]
+    const cliente = vistaPolizas().find((x) => x.id === pedido.polizaId)?.cliente_id
+    if (pedido.propietario && cliente != null) {
+      T.runt_gestion.push({ placa, cliente_id: cliente, descartado: false, motivo: null, nota: null, tipo_documento: pedido.propietario.tipo, documento: pedido.propietario.numero, fecha: new Date().toISOString() })
+    }
+    return respuesta
   }
   if (nombre === 'extraer-poliza') {
     await pausa(2600)

@@ -13,7 +13,10 @@ import { primerTelefono, telefonoWhatsapp, textoDias } from '@/datos/vencimiento
 import { causaAmigable } from '@/lib/errores'
 import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
 import { esAdmin, useSesion } from '@/lib/sesion'
-import { NOVEDADES } from '@/lib/novedades'
+import { EN_REVISION, NOVEDADES } from '@/lib/novedades'
+import { useGestionRunt } from '@/datos/runtGestion'
+import { gestionDeFilas, noEncontrados, separarDescartados, type GestionRunt as Gestion } from '@/datos/runtGestionLogica'
+import GestionRunt from './GestionRunt'
 import BotonRunt from './BotonRunt'
 import TandaRunt from './TandaRunt'
 import { pendientesDeRunt } from './runtTandaLogica'
@@ -33,7 +36,9 @@ function urlNuevoSoat(f: FilaSoat) {
   return `/polizas/nueva?${p.toString()}`
 }
 
-function Fila({ f, ficha, conRunt }: { f: FilaSoat; ficha: VehiculoRunt | undefined; conRunt: boolean }) {
+function Fila({ f, ficha, conRunt, gestion }: { f: FilaSoat; ficha: VehiculoRunt | undefined; conRunt: boolean; gestion: Gestion | undefined }) {
+  const descartado = !!gestion?.descartado
+  const conGestion = EN_REVISION && conRunt && (descartado || !!gestion?.documento || ficha?.encontrado === false || f.estado === 'sin' || f.estado === 'vencido')
   const meta = ESTADOS.find((x) => x.e === f.estado)!
   const v = f.vehiculo
   const tel = primerTelefono(v.tel)
@@ -74,7 +79,7 @@ function Fila({ f, ficha, conRunt }: { f: FilaSoat; ficha: VehiculoRunt | undefi
               </a>
             )}
           </div>
-          {f.estado !== 'vigente' && (
+          {f.estado !== 'vigente' && !descartado && (
             <Link
               to={urlNuevoSoat(f)}
               className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-navy px-3 text-[13px] font-semibold text-white hover:bg-navy-dark [&_svg]:size-3.5"
@@ -84,7 +89,8 @@ function Fila({ f, ficha, conRunt }: { f: FilaSoat; ficha: VehiculoRunt | undefi
           )}
         </div>
       </div>
-      {conRunt && <BotonRunt polizaId={v.id} placa={f.placa} ficha={ficha} />}
+      {conRunt && !descartado && <BotonRunt polizaId={v.id} placa={f.placa} ficha={ficha} />}
+      {conGestion && <GestionRunt f={f} ficha={ficha} gestion={gestion} />}
     </Tarjeta>
   )
 }
@@ -96,19 +102,32 @@ export default function SoatVehiculos() {
   const [soloTodoRiesgo, setSoloTodoRiesgo] = useEstadoSesion('soat.todoRiesgo', false)
   const [q, setQ] = useEstadoSesion('soat.q', '')
   const todas = consulta.data
-  const base = useMemo(() => filtrarVehiculos(todas ?? [], q, soloTodoRiesgo), [todas, soloTodoRiesgo, q])
+  const sesion = useSesion()
+  const conRunt = NOVEDADES && esAdmin(sesion?.usuario)
+  const conGestion = EN_REVISION && conRunt
+  const placas = conRunt ? (todas ?? []).map((f) => f.placa) : []
+  const fichas = useRunt(placas)
+  const porPlaca = useMemo(() => new Map((fichas.data ?? []).map((r) => [r.placa, r])), [fichas.data])
+  const gestiones = useGestionRunt(conGestion ? placas : [])
+  const { activas, descartadas } = useMemo(() => separarDescartados(todas ?? [], gestiones.data ?? []), [todas, gestiones.data])
+  const gestionDe = useMemo(() => gestionDeFilas(gestiones.data ?? []), [gestiones.data])
+  /** Listas aparte de los estados: los que el RUNT no encontró y los descartados. */
+  const [vistaGuardada, setVista] = useEstadoSesion<'noEncontrados' | 'descartados' | null>('soat.vista', null)
+  const vista = conGestion ? vistaGuardada : null
+  const base = useMemo(() => filtrarVehiculos(activas, q, soloTodoRiesgo), [activas, soloTodoRiesgo, q])
+  const sinHallar = noEncontrados(base, porPlaca)
+  const fuera = filtrarVehiculos(descartadas, q, false)
   const hayTodoRiesgo = (todas ?? []).some((f) => esTodoRiesgo(f.vehiculo))
   const filtrada = !!q.trim() || (soloTodoRiesgo && hayTodoRiesgo)
   const limpiar = () => {
     setQ('')
     setSoloTodoRiesgo(false)
     setEstado(null)
+    setVista(null)
   }
-  const filas = useMemo(() => base.filter((f) => !estado || f.estado === estado), [base, estado])
-  const sesion = useSesion()
-  const conRunt = NOVEDADES && esAdmin(sesion?.usuario)
-  const fichas = useRunt(conRunt ? (todas ?? []).map((f) => f.placa) : [])
-  const porPlaca = useMemo(() => new Map((fichas.data ?? []).map((r) => [r.placa, r])), [fichas.data])
+  const filas = vista === 'noEncontrados' ? sinHallar : vista === 'descartados' ? fuera : base.filter((f) => !estado || f.estado === estado)
+  // En revisión: la tanda no repite los no encontrados (con el mismo documento saldrían igual).
+  const paraTanda = conGestion ? base.filter((f) => porPlaca.get(f.placa)?.encontrado !== false) : base
   const usadas = useConsultasRuntMes(conRunt)
   const cuenta = (e: EstadoSoat) => base.filter((f) => f.estado === e).length
 
@@ -130,13 +149,28 @@ export default function SoatVehiculos() {
             <button
               key={x.e}
               type="button"
-              aria-pressed={estado === x.e}
-              onClick={() => setEstado(estado === x.e ? null : x.e)}
-              className={cn('inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold transition-all', x.clase, estado === x.e ? 'ring-2 ring-ink/50' : estado ? 'opacity-50' : '')}
+              aria-pressed={!vista && estado === x.e}
+              onClick={() => {
+                setEstado(!vista && estado === x.e ? null : x.e)
+                setVista(null)
+              }}
+              className={cn('inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold transition-all', x.clase, !vista && estado === x.e ? 'ring-2 ring-ink/50' : vista || estado ? 'opacity-50' : '')}
             >
               {cuenta(x.e)} {x.etiqueta}
             </button>
           ))}
+          {conGestion && (
+            <>
+              <Chip activo={vista === 'noEncontrados'} onClick={() => setVista(vista === 'noEncontrados' ? null : 'noEncontrados')}>
+                {sinHallar.length} no encontrados en el RUNT
+              </Chip>
+              {(descartadas.length > 0 || vista === 'descartados') && (
+                <Chip activo={vista === 'descartados'} onClick={() => setVista(vista === 'descartados' ? null : 'descartados')}>
+                  {fuera.length} descartados
+                </Chip>
+              )}
+            </>
+          )}
           {hayTodoRiesgo && <Chip activo={soloTodoRiesgo} onClick={() => setSoloTodoRiesgo((x) => !x)}>Solo todo riesgo</Chip>}
           <div className="relative ml-auto">
             <Input className="h-8 w-56 pr-8" placeholder="Buscar placa o cliente" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -146,7 +180,7 @@ export default function SoatVehiculos() {
               </button>
             )}
           </div>
-          {(filtrada || estado !== null) && (
+          {(filtrada || estado !== null || vista !== null) && (
             <Boton variante="secundario" tamano="sm" onClick={limpiar}>
               <FilterX /> Ver todos
             </Boton>
@@ -154,7 +188,7 @@ export default function SoatVehiculos() {
         </div>
         {/* Fuera de la lista para que la tanda siga a la vista aunque la lista se filtre o se quede vacía. */}
         {conRunt && todas && (todas.length === 0 || fichas.data) && (
-          <TandaRunt pendientes={pendientesDeRunt(base, porPlaca, new Date())} usadas={usadas.data} filtrada={filtrada} />
+          <TandaRunt pendientes={pendientesDeRunt(paraTanda, porPlaca, new Date())} usadas={usadas.data} filtrada={filtrada} />
         )}
         {consulta.isError && !consulta.data ? (
           <MensajeError error={causaAmigable(consulta.error, 'No se pudo cargar el cruce de SOAT')} />
@@ -164,7 +198,7 @@ export default function SoatVehiculos() {
           <Vacio icono={<CheckCircle2 className="text-green" />} titulo="No hay vehículos en esta lista." />
         ) : (
           <>
-            {filas.map((f) => <Fila key={f.placa} f={f} ficha={porPlaca.get(f.placa)} conRunt={conRunt} />)}
+            {filas.map((f) => <Fila key={f.placa} f={f} ficha={porPlaca.get(f.placa)} conRunt={conRunt} gestion={gestionDe(f)} />)}
             <p className="text-[12px] text-ink-soft">
               {filas.length} {filas.length === 1 ? 'vehículo' : 'vehículos'}. El SOAT se busca por la placa entre los SOAT del mismo cliente: si se registró a nombre de otra persona, aparecerá como "sin SOAT".
             </p>

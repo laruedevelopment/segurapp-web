@@ -65,8 +65,13 @@ export function useConsultasRuntMes(activo = true) {
   })
 }
 
-export async function consultarRunt(polizaId: number, placa: string): Promise<{ registro: VehiculoRunt; guardado: boolean }> {
-  const { data, error } = await db.functions.invoke('consultar-runt', { body: { polizaId, placa } })
+export async function consultarRunt(
+  polizaId: number,
+  placa: string,
+  /** Documento de otro propietario, cuando el vehículo no está a nombre del cliente. */
+  propietario?: { tipo: string; numero: string },
+): Promise<{ registro: VehiculoRunt; guardado: boolean }> {
+  const { data, error } = await db.functions.invoke('consultar-runt', { body: { polizaId, placa, ...(propietario ? { propietario } : {}) } })
   if (error) {
     const ctx = (error as { context?: Response }).context
     let mensaje: string | undefined
