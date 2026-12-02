@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { AlertTriangle, CarFront, BarChart3, ChevronRight, ClipboardCheck, FilePlus2, FileSpreadsheet, Gauge, Target, FolderOpen, LayoutDashboard, ReceiptText, Trash2, WalletCards } from 'lucide-react'
+import { AlertTriangle, CarFront, BarChart3, ChevronRight, ClipboardCheck, FilePlus2, FileSpreadsheet, Gauge, FolderOpen, LayoutDashboard, ReceiptText, Trash2, WalletCards } from 'lucide-react'
 import { Contenido } from '@/components/layout/AppShell'
 import { useCasosPendientes } from '@/datos/casos'
 import { useConteoComisionesSospechosas } from '@/datos/comisionesRevision'
 import { useConteoVencimientos } from '@/datos/vencimientos'
 import TarjetaVencimientos from '@/paginas/polizas/TarjetaVencimientos'
 import { useConteoEliminaciones } from '@/datos/eliminacion'
-import { ES_PRUEBAS, MODO_DEMO } from '@/lib/supabase'
+import { MODO_DEMO } from '@/lib/supabase'
 import { esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import { cn } from '@/lib/utils'
 import { NOVEDADES } from '@/lib/novedades'
@@ -82,9 +82,6 @@ export default function Inicio() {
         )}
         {esAdmin(u) && (
           <Acceso a="/consumo" icono={<Gauge />} titulo="Consumo de IA" detalle="Cuánto se lee con IA y cuánto cuesta, por día y por mes" color="bg-navy-soft text-navy" />
-        )}
-        {ES_PRUEBAS && (
-          <Acceso a="/oportunidades" icono={<Target />} titulo="Oportunidades SECOP" detalle="Contratos públicos nuevos: posibles clientes de pólizas" color="bg-green-soft text-green" />
         )}
         {esAdmin(u) && !NOVEDADES && (
           <Acceso a="/dashboard" icono={<LayoutDashboard />} titulo="Dashboard gerencial" detalle="Producción, cartera, renovaciones y metas" color="bg-green-soft text-green" />

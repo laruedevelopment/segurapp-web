@@ -4,8 +4,9 @@ import { useEmpresa } from '@/lib/empresa'
 import { useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Dialog } from 'radix-ui'
-import { BarChart3, Building2, ClipboardCheck, FileSpreadsheet, FolderOpen, Home, Gauge, LayoutDashboard, LogOut, Target, Menu, PanelLeftClose, PanelLeftOpen, ReceiptText, Trash2, WalletCards, X } from 'lucide-react'
+import { AlarmClock, AlertTriangle, BarChart3, Building2, CarFront, ClipboardCheck, FilePlus2, FileSpreadsheet, FolderOpen, Home, Gauge, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, ReceiptText, Trash2, WalletCards, X } from 'lucide-react'
 import { useCasosPendientes } from '@/datos/casos'
+import { useConteoComisionesSospechosas } from '@/datos/comisionesRevision'
 import { useConteoEliminaciones } from '@/datos/eliminacion'
 import { cerrarSesion, esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import { ES_PRUEBAS, MODO_DEMO } from '@/lib/supabase'
@@ -20,7 +21,7 @@ interface ItemMenu {
   /** Insignia de pendientes (no se muestra si es 0 o no hay dato). */
   contador?: number
   /** Rutas que no cuentan como "dentro" de este ítem (por ser otro ítem del menú). */
-  excluir?: string
+  excluir?: string[]
 }
 
 const CLAVE_MENU = 'segurapp.menu.colapsado'
@@ -53,11 +54,16 @@ export function AppShell() {
   const usuario = sesion?.usuario
   const { pathname } = useLocation()
   const casos = useCasosPendientes()
+  const comisionesRevisar = useConteoComisionesSospechosas()
   const eliminaciones = useConteoEliminaciones()
 
   const items: ItemMenu[] = [
     { a: '/', texto: 'Inicio', icono: <Home /> },
-    { a: '/polizas', texto: 'Pólizas', icono: <ReceiptText />, excluir: '/polizas/eliminaciones' },
+    // El menú lleva las mismas opciones que el Inicio.
+    { a: '/polizas/nueva', texto: 'Nueva póliza', icono: <FilePlus2 />, visible: NOVEDADES },
+    { a: '/polizas', texto: 'Pólizas', icono: <ReceiptText />, excluir: ['/polizas/eliminaciones', ...(NOVEDADES ? ['/polizas/nueva', '/polizas/vencimientos', '/polizas/soat', '/polizas/comisiones-revisar'] : [])] },
+    { a: '/polizas/vencimientos', texto: 'Vencimientos', icono: <AlarmClock />, visible: NOVEDADES },
+    { a: '/polizas/soat', texto: 'SOAT de los vehículos', icono: <CarFront />, visible: NOVEDADES },
     { a: '/catalogos', texto: 'Catálogos', icono: <FolderOpen /> },
     // Con las novedades, el administrador tiene un solo tablero; los demás roles siguen con Reportes.
     { a: '/reportes', texto: 'Reportes', icono: <BarChart3 />, visible: !(NOVEDADES && esAdmin(usuario)) },
@@ -71,7 +77,13 @@ export function AppShell() {
       visible: esAdmin(usuario),
       contador: eliminaciones.data,
     },
-    { a: '/oportunidades', texto: 'Oportunidades SECOP', icono: <Target />, visible: ES_PRUEBAS },
+    {
+      a: '/polizas/comisiones-revisar',
+      texto: 'Comisiones por revisar',
+      icono: <AlertTriangle />,
+      visible: NOVEDADES && veComisiones(usuario) && (comisionesRevisar.data ?? 0) > 0,
+      contador: comisionesRevisar.data,
+    },
     { a: '/consumo', texto: 'Consumo de IA', icono: <Gauge />, visible: esAdmin(usuario) },
     { a: '/dashboard', texto: 'Dashboard gerencial', icono: <LayoutDashboard />, visible: esAdmin(usuario) && !NOVEDADES },
     { a: '/empresa', texto: 'Datos de la empresa', icono: <Building2 />, visible: esAdmin(usuario) && ES_PRUEBAS },
@@ -88,7 +100,7 @@ export function AppShell() {
       {items
         .filter((i) => i.visible !== false)
         .map((i) => {
-          const activoManual = i.excluir ? pathname.startsWith(i.a) && !pathname.startsWith(i.excluir) : undefined
+          const activoManual = i.excluir ? pathname.startsWith(i.a) && !i.excluir.some((x) => pathname.startsWith(x)) : undefined
           return (
             <NavLink
               key={i.a}
