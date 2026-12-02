@@ -1,6 +1,6 @@
 import { FiltroRamos, useMarcasRamo } from '@/components/FiltroRamos'
 import { filtrarPorRamo, ramosDe } from '@/datos/ramosVencimientosLogica'
-import { EN_REVISION, NOVEDADES } from '@/lib/novedades'
+import { EN_REVISION, NOVEDADES, VISTA_AMPLIA } from '@/lib/novedades'
 import MensajeCliente from '@/components/MensajeCliente'
 import { admiteMensaje, mensajeSeguro } from '@/datos/mensajeLogica'
 import { useEstadoSesion } from '@/lib/estadoSesion'
@@ -76,39 +76,33 @@ function Fila({ v, marcada, onMarcar }: { v: Vencimiento; marcada: boolean; onMa
   const wa = telefonoWhatsapp(tel)
   const cerrado = estaCerrado(v.estado)
 
-  return (
-    <Tarjeta className={cn('border-l-4 p-4', BORDE[sem], cerrado && 'opacity-70', marcada && 'ring-2 ring-navy/40')}>
-      <div className="flex flex-wrap items-start gap-x-2 gap-y-2">
-        <CasillaTactil className="-ml-2 -mt-2" checked={marcada} onChange={onMarcar} label={`Seleccionar la póliza ${v.nroPoliza ?? v.polizaId}`} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Etiqueta tono={TONO[sem]}>{textoDias(v.dias)}</Etiqueta>
-            <span className="text-[13px] text-ink-soft">{fmtFecha(aFecha(v.vence))}</span>
-            {v.anexos > 0 && <Etiqueta tono="navy">+{v.anexos} {v.anexos === 1 ? 'anexo' : 'anexos'}</Etiqueta>}
-            {!!v.repetidas && <Etiqueta tono="navy">registrado {v.repetidas + 1} veces</Etiqueta>}
-            <Etiqueta tono={cerrado ? 'verde' : v.estado === 'P' ? 'neutro' : 'navy'}>{etiquetaEstado(v.estado)}{v.renovadaAuto && v.estado === 'F' ? ' (ya hay una nueva)' : ''}</Etiqueta>
-          </div>
-          <div className="mt-1 font-semibold">{v.nombreCliente ?? '—'}</div>
-          <div className="text-[13px] text-ink-soft">
-            <Link to={`/polizas/${v.polizaId}`} className="num font-semibold text-navy underline-offset-2 hover:underline">
-              {v.nroPoliza ?? `#${v.polizaId}`}
-            </Link>
-            {' · '}
-            {[v.nombreAseg, v.nombreRamo, v.nombreProd].filter(Boolean).join(' · ') || '—'}
-          </div>
-          {v.bien && <div className="truncate text-[13px] text-ink-soft" title={v.bien}>{v.bien}</div>}
-          <div className="text-[13px] text-ink-soft">
-            Prima {fmtDinero(v.prima)}
-            {v.nombreAsesor ? ` · Asesor: ${v.nombreAsesor}` : ''}
-          </div>
-          {v.nota && !abierta && <div className="mt-1 text-[13px] italic">“{v.nota}”</div>}
-          {v.proximoContacto && !cerrado && (
-            <div className="text-[12px] text-ink-soft">Volver a llamar: {fmtFecha(aFecha(v.proximoContacto))}</div>
-          )}
-        </div>
-
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex gap-1.5">
+  const etiquetas = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Etiqueta tono={TONO[sem]}>{textoDias(v.dias)}</Etiqueta>
+      <span className="text-[13px] text-ink-soft">{fmtFecha(aFecha(v.vence))}</span>
+      {v.anexos > 0 && <Etiqueta tono="navy">+{v.anexos} {v.anexos === 1 ? 'anexo' : 'anexos'}</Etiqueta>}
+      {!!v.repetidas && <Etiqueta tono="navy">registrado {v.repetidas + 1} veces</Etiqueta>}
+      <Etiqueta tono={cerrado ? 'verde' : v.estado === 'P' ? 'neutro' : 'navy'}>{etiquetaEstado(v.estado)}{v.renovadaAuto && v.estado === 'F' ? ' (ya hay una nueva)' : ''}</Etiqueta>
+    </div>
+  )
+  const nombre = v.nombreCliente ?? '—'
+  const enlace = (
+    <Link to={`/polizas/${v.polizaId}`} className="num font-semibold text-navy underline-offset-2 hover:underline">
+      {v.nroPoliza ?? `#${v.polizaId}`}
+    </Link>
+  )
+  const seguro = [v.nombreAseg, v.nombreRamo, v.nombreProd].filter(Boolean).join(' · ') || '—'
+  const bien = v.bien && <div className="truncate text-[13px] text-ink-soft" title={v.bien}>{v.bien}</div>
+  const notas = (
+    <>
+      {v.nota && !abierta && <div className="mt-1 text-[13px] italic">“{v.nota}”</div>}
+      {v.proximoContacto && !cerrado && (
+        <div className="text-[12px] text-ink-soft">Volver a llamar: {fmtFecha(aFecha(v.proximoContacto))}</div>
+      )}
+    </>
+  )
+  const contacto = (
+    <>
             {tel ? (
               <a href={`tel:${tel.replace(/[^\d+]/g, '')}`} title={`Llamar a ${tel}`} aria-label={`Llamar a ${tel}`}
                 className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line-strong px-3 text-[13px] font-semibold text-navy hover:bg-muted">
@@ -138,8 +132,10 @@ function Fila({ v, marcada, onMarcar }: { v: Vencimiento; marcada: boolean; onMa
                 <Mail className="size-4" />
               </a>
             )}
-          </div>
-          <div className="flex items-center gap-1.5">
+    </>
+  )
+  const seguimiento = (
+    <>
             <SelectorSimple<EstadoSeguimiento>
               className="h-9 w-40 text-[13px]"
               valor={v.estado}
@@ -150,7 +146,51 @@ function Fila({ v, marcada, onMarcar }: { v: Vencimiento; marcada: boolean; onMa
             <Boton variante="fantasma" tamano="icono" title="Nota y próximo contacto" onClick={() => setAbierta((x) => !x)}>
               <StickyNote />
             </Boton>
+    </>
+  )
+
+  return (
+    <Tarjeta className={cn('border-l-4 p-4', BORDE[sem], cerrado && 'opacity-70', marcada && 'ring-2 ring-navy/40', VISTA_AMPLIA && '@container')}>
+      <div className="flex flex-wrap items-start gap-x-2 gap-y-2">
+        <CasillaTactil className="-ml-2 -mt-2" checked={marcada} onChange={onMarcar} label={`Seleccionar la póliza ${v.nroPoliza ?? v.polizaId}`} />
+        {VISTA_AMPLIA ? (
+          // Con espacio, cada dato tiene su columna; en pantallas angostas se apilan.
+          <div className="grid min-w-0 flex-1 gap-x-5 gap-y-1.5 @4xl:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1.15fr)]">
+            <div className="flex flex-col items-start gap-1 @max-4xl:flex-row @max-4xl:flex-wrap @max-4xl:items-center">{etiquetas}</div>
+            <div className="min-w-0">
+              <div className="font-semibold">{nombre}</div>
+              {bien}
+              {notas}
+            </div>
+            <div className="min-w-0 text-[13px] text-ink-soft">
+              <div>{enlace} · {seguro}</div>
+              <div>
+                Prima {fmtDinero(v.prima)}
+                {v.nombreAsesor ? ` · Asesor: ${v.nombreAsesor}` : ''}
+              </div>
+            </div>
           </div>
+        ) : (
+          <div className="min-w-0 flex-1">
+            {etiquetas}
+            <div className="mt-1 font-semibold">{nombre}</div>
+            <div className="text-[13px] text-ink-soft">
+              {enlace}
+              {' · '}
+              {seguro}
+            </div>
+            {bien}
+            <div className="text-[13px] text-ink-soft">
+              Prima {fmtDinero(v.prima)}
+              {v.nombreAsesor ? ` · Asesor: ${v.nombreAsesor}` : ''}
+            </div>
+            {notas}
+          </div>
+        )}
+
+        <div className={cn('flex flex-col items-end gap-2', VISTA_AMPLIA && '@7xl:w-[34rem] @7xl:flex-row @7xl:items-center @7xl:justify-end')}>
+          <div className="flex gap-1.5">{contacto}</div>
+          <div className="flex items-center gap-1.5">{seguimiento}</div>
         </div>
       </div>
 
@@ -264,7 +304,7 @@ export default function Vencimientos() {
           </Boton>
         }
       />
-      <Contenido className="flex max-w-4xl flex-col gap-3">
+      <Contenido className={cn('flex flex-col gap-3', !VISTA_AMPLIA && 'max-w-4xl')}>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[13px] font-semibold">Vence entre</span>
           <Input type="date" aria-label="Vence desde" className="h-9 w-40" value={rango.desde} onChange={(e) => { setAtajo(null); setRango({ ...rango, desde: e.target.value }) }} />
@@ -302,7 +342,7 @@ export default function Vencimientos() {
             </Chip>
           ))}
           <Chip activo={vista === 'todas'} onClick={() => setVista('todas')}>Todas</Chip>
-          <SelectorSimple className="ml-auto h-8 w-44 text-[13px]" valor={asesor} vacio="Todos los asesores" opciones={asesores} onCambio={setAsesor} />
+          <SelectorSimple className={cn('ml-auto h-8 text-[13px]', VISTA_AMPLIA ? 'w-60' : 'w-44')} valor={asesor} vacio="Todos los asesores" opciones={asesores} onCambio={setAsesor} />
         </div>
 
         {NOVEDADES && valido && filas.length > 0 && (

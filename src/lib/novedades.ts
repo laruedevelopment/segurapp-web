@@ -1,3 +1,5 @@
+import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
+
 /**
  * Cambios de diciembre 2026: menú unificado en el Tablero, búsquedas que se conservan,
  * recordatorios de SOAT sin repetir, Excel e impresión de vencimientos y consulta del RUNT.
@@ -12,3 +14,9 @@ export const NOVEDADES: boolean = true
  * que el RUNT no encuentra y mensajes para clientes con plantillas editables.
  */
 export const EN_REVISION: boolean = true
+
+/**
+ * En revisión: Vencimientos y SOAT aprovechando el ancho de la pantalla. Solo en la copia de pruebas;
+ * para publicarlo en producción, dejar `true`.
+ */
+export const VISTA_AMPLIA: boolean = ES_AMBIENTE_PRUEBAS

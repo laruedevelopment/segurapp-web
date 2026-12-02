@@ -13,7 +13,7 @@ import { primerTelefono, telefonoWhatsapp, textoDias } from '@/datos/vencimiento
 import { causaAmigable } from '@/lib/errores'
 import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
 import { esAdmin, useSesion } from '@/lib/sesion'
-import { EN_REVISION, NOVEDADES } from '@/lib/novedades'
+import { EN_REVISION, NOVEDADES, VISTA_AMPLIA } from '@/lib/novedades'
 import MensajeCliente from '@/components/MensajeCliente'
 import { mensajeSoat } from '@/datos/mensajeLogica'
 import { useGestionRunt } from '@/datos/runtGestion'
@@ -152,7 +152,7 @@ export default function SoatVehiculos() {
           </Boton>
         }
       />
-      <Contenido className="flex max-w-4xl flex-col gap-3">
+      <Contenido className={cn('flex flex-col gap-3', !VISTA_AMPLIA && 'max-w-4xl')}>
         <div className="flex flex-wrap items-center gap-2">
           {ESTADOS.map((x) => (
             <button
@@ -207,7 +207,11 @@ export default function SoatVehiculos() {
           <Vacio icono={<CheckCircle2 className="text-green" />} titulo="No hay vehículos en esta lista." />
         ) : (
           <>
-            {filas.map((f) => <Fila key={f.placa} f={f} ficha={porPlaca.get(f.placa)} conRunt={conRunt} gestion={gestionDe(f)} />)}
+            <div className={VISTA_AMPLIA ? '@container' : 'contents'}>
+              <div className={VISTA_AMPLIA ? 'grid items-start gap-3 @7xl:grid-cols-2' : 'contents'}>
+                {filas.map((f) => <Fila key={f.placa} f={f} ficha={porPlaca.get(f.placa)} conRunt={conRunt} gestion={gestionDe(f)} />)}
+              </div>
+            </div>
             <p className="text-[12px] text-ink-soft">
               {filas.length} {filas.length === 1 ? 'vehículo' : 'vehículos'}. El SOAT se busca por la placa entre los SOAT del mismo cliente: si se registró a nombre de otra persona, aparecerá como "sin SOAT".
             </p>
