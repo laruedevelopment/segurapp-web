@@ -1,3 +1,4 @@
+import { NOVEDADES } from '@/lib/novedades'
 import { placasDePoliza } from '@/lib/placa'
 import { claveGrupo } from './grupoPolizaLogica'
 
@@ -53,7 +54,9 @@ export function telefonoWhatsapp(tel: string | null | undefined): string | null 
 
 /** Primer teléfono de un texto con varios ("3101234567 / 6076543210"). */
 export function primerTelefono(tel: string | null | undefined): string | null {
-  const t = (tel ?? '').split(/[/,;]|-\s+/)[0]?.trim()
+  const primero = (tel ?? '').split(/[/,;]|-\s+/)[0]?.trim()
+  // Un guion suelto al final ("3201234567 -") no es parte del número.
+  const t = NOVEDADES ? primero?.replace(/[\s-]+$/, '') : primero
   return t || null
 }
 

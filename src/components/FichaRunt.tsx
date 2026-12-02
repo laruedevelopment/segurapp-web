@@ -33,7 +33,7 @@ export default function FichaRunt({ r }: { r: VehiculoRunt }) {
         {CAMPOS.filter(([k]) => v[k] !== undefined).map(([k, nombre]) => (
           <div key={k} className="min-w-0">
             <dt className="text-[11.5px] text-ink-soft">{nombre}</dt>
-            <dd className="truncate text-[13px] font-semibold" title={String(v[k])}>{String(v[k])}</dd>
+            <dd className="text-[13px] font-semibold break-words">{String(v[k])}</dd>
           </div>
         ))}
       </dl>

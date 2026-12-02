@@ -15,6 +15,8 @@ import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
 import { esAdmin, useSesion } from '@/lib/sesion'
 import { NOVEDADES } from '@/lib/novedades'
 import BotonRunt from './BotonRunt'
+import TandaRunt from './TandaRunt'
+import { pendientesDeRunt } from './runtTandaLogica'
 import { aFecha, fmtFecha } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
 
@@ -138,6 +140,10 @@ export default function SoatVehiculos() {
           <Chip activo={soloTodoRiesgo} onClick={() => setSoloTodoRiesgo((x) => !x)}>Solo todo riesgo</Chip>
           <Input className="ml-auto h-8 w-52" placeholder="Buscar placa o cliente" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
+        {/* Fuera de la lista para que la tanda siga a la vista aunque la lista se filtre o se quede vacía. */}
+        {conRunt && todas && (todas.length === 0 || fichas.data) && (
+          <TandaRunt pendientes={pendientesDeRunt(base, porPlaca, new Date())} usadas={usadas.data} />
+        )}
         {consulta.isError && !consulta.data ? (
           <MensajeError error={causaAmigable(consulta.error, 'No se pudo cargar el cruce de SOAT')} />
         ) : consulta.isPending ? (
@@ -146,11 +152,6 @@ export default function SoatVehiculos() {
           <Vacio icono={<CheckCircle2 className="text-green" />} titulo="No hay vehículos en esta lista." />
         ) : (
           <>
-            {conRunt && usadas.data != null && (
-              <p className="text-right text-[12.5px] text-ink-soft">
-                Consultas al RUNT este mes: <b className="num text-ink">{usadas.data}</b>
-              </p>
-            )}
             {filas.map((f) => <Fila key={f.placa} f={f} ficha={porPlaca.get(f.placa)} conRunt={conRunt} />)}
             <p className="text-[12px] text-ink-soft">
               {filas.length} {filas.length === 1 ? 'vehículo' : 'vehículos'}. El SOAT se busca por la placa entre los SOAT del mismo cliente: si se registró a nombre de otra persona, aparecerá como "sin SOAT".

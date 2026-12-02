@@ -133,3 +133,10 @@ describe('renovación por número base', () => {
     expect([...renovadasAutomaticamente([vieja], [vieja, nueva])]).toEqual([1])
   })
 })
+
+describe('teléfono con guion sobrante', () => {
+  it('lo quita', () => {
+    expect(primerTelefono('3203394755 -')).toBe('3203394755')
+    expect(primerTelefono('300 375 85 77 -')).toBe('300 375 85 77')
+  })
+})

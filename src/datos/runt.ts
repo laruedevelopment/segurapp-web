@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { db } from '@/lib/supabase'
 
 // Consulta del RUNT (por medio de Croma, en la Edge Function `consultar-runt`) y ficha guardada
@@ -46,6 +46,7 @@ export function useRunt(placas: string[]) {
     queryFn: () => listarRunt(placas),
     enabled: placas.length > 0,
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -74,7 +75,8 @@ export async function consultarRunt(polizaId: number, placa: string): Promise<{ 
     } catch {
       /* sin JSON */
     }
-    throw new Error(mensaje ?? 'No se pudo conectar con la consulta del RUNT. Revise que la función esté desplegada.')
+    // El código HTTP sirve para saber si tiene sentido seguir con las demás.
+    throw Object.assign(new Error(mensaje ?? 'No se pudo conectar con la consulta del RUNT. Revise que la función esté desplegada.'), { estado: ctx?.status })
   }
   return data as { registro: VehiculoRunt; guardado: boolean }
 }
