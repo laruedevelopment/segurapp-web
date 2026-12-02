@@ -12,11 +12,6 @@ import { Acceso } from './Acceso'
 import InicioOrdenado from './InicioOrdenado'
 
 export default function Inicio() {
-  // El panel del día trae sus propios datos; la pantalla anterior queda para cuando la marca esté apagada.
-  return MENU_Y_GUIA ? <InicioOrdenado /> : <InicioAccesos />
-}
-
-function InicioAccesos() {
   const sesion = useSesion()
   const u = sesion?.usuario
   const hora = new Date().getHours()
@@ -27,12 +22,13 @@ function InicioAccesos() {
   const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches'
 
   return (
-    <Contenido className="max-w-4xl">
+    <Contenido className={MENU_Y_GUIA ? 'max-w-7xl' : 'max-w-4xl'}>
       <div className="mb-6 rounded-2xl bg-gradient-to-r from-navy to-navy-dark p-6 text-white">
         <div className="text-[13px] font-semibold text-white/70">{saludo},</div>
         <div className="text-2xl font-bold">{u?.nombre_usuario || u?.apodo_usuario}</div>
         <div className="mt-1 text-[13px] text-white/70">¿Qué desea hacer hoy?</div>
       </div>
+      {MENU_Y_GUIA ? <InicioOrdenado /> : (
       <div className="grid gap-3 sm:grid-cols-2">
         <Acceso a="/polizas/nueva" icono={<FilePlus2 />} titulo="Nueva póliza" detalle="Digitar a mano o desde el PDF con IA" color="bg-green-soft text-green" />
         <Acceso a="/polizas" icono={<ReceiptText />} titulo="Pólizas" detalle="Buscar, editar y controlar vencimientos" color="bg-navy-soft text-navy" />
@@ -92,6 +88,7 @@ function InicioAccesos() {
           />
         )}
       </div>
+      )}
     </Contenido>
   )
 }
