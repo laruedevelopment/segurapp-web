@@ -16,8 +16,11 @@ export const COLS_LISTA =
   'nombre_asesor, nombre_ramo, nombre_prod, nombre_aseg, ' +
   'nombre_usuario, apodo_usuario'
 
-/** Columnas de las consultas a la vista de búsqueda: con el origen solo donde la base ya lo tiene (pruebas). */
-const COLS_VISTA = ES_AMBIENTE_PRUEBAS ? `${COLS_LISTA}, obs_poliza, origen` : COLS_LISTA
+/**
+ * Columnas de las consultas a la vista de búsqueda. Las observaciones traen las placas de las
+ * colectivas (para agrupar anexos y no confundir repetidos); el origen solo donde la base ya lo tiene (pruebas).
+ */
+const COLS_VISTA = `${COLS_LISTA}, obs_poliza${ES_AMBIENTE_PRUEBAS ? ', origen' : ''}`
 
 /** Búsqueda libre sobre la vista, con el texto escapado. */
 function filtroBusqueda(b: string) {
