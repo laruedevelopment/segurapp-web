@@ -63,6 +63,13 @@ export function filtrarVehiculos(filas: FilaSoat[], q: string, soloTodoRiesgo: b
   )
 }
 
+/** Cuántos vehículos hay en cada estado del SOAT. */
+export function contarPorEstado(filas: FilaSoat[]): Record<EstadoSoat, number> {
+  const n: Record<EstadoSoat, number> = { sin: 0, vencido: 0, porVencer: 0, vigente: 0 }
+  for (const f of filas) n[f.estado]++
+  return n
+}
+
 export function estadoSoat(dias: number | null): EstadoSoat {
   if (dias == null) return 'sin'
   if (dias < 0) return 'vencido'

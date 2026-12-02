@@ -1,3 +1,5 @@
+import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
+
 /**
  * Cambios de diciembre 2026: menú unificado en el Tablero, búsquedas que se conservan,
  * recordatorios de SOAT sin repetir, Excel e impresión de vencimientos y consulta del RUNT.
@@ -16,3 +18,6 @@ export const VISTA_AMPLIA: boolean = true
 
 /** Publicado: menú lateral e Inicio agrupados, y la guía de variables en Mensajes. */
 export const MENU_Y_GUIA: boolean = true
+
+/** En revisión: tarjeta de SOAT en Inicio. Para publicarla en producción, dejar `true`. */
+export const SOAT_EN_INICIO: boolean = ES_AMBIENTE_PRUEBAS

@@ -4,8 +4,9 @@ import { useCasosPendientes } from '@/datos/casos'
 import { useConteoComisionesSospechosas } from '@/datos/comisionesRevision'
 import { useConteoEliminaciones } from '@/datos/eliminacion'
 import { useConteoVencimientos } from '@/datos/vencimientos'
+import TarjetaSoat from '@/paginas/polizas/TarjetaSoat'
 import TarjetaVencimientos from '@/paginas/polizas/TarjetaVencimientos'
-import { EN_REVISION } from '@/lib/novedades'
+import { EN_REVISION, SOAT_EN_INICIO } from '@/lib/novedades'
 import { esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import { ES_PRUEBAS } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -33,10 +34,10 @@ export default function InicioOrdenado() {
   return (
     <div className="flex flex-col gap-6">
       <Seccion titulo="Trabajo del día">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className={cn('grid gap-3 sm:grid-cols-2', SOAT_EN_INICIO ? 'xl:grid-cols-3' : 'xl:grid-cols-4')}>
           <Acceso a="/polizas/nueva" icono={<FilePlus2 />} titulo="Nueva póliza" detalle="A mano o desde el PDF con IA" color="bg-green-soft text-green" />
           <Acceso a="/polizas" icono={<ReceiptText />} titulo="Pólizas" detalle="Buscar y editar" color="bg-navy-soft text-navy" />
-          <Acceso a="/polizas/soat" icono={<CarFront />} titulo="SOAT" detalle="Vencidos y por vencer" color="bg-warning-soft text-warning" />
+          {!SOAT_EN_INICIO && <Acceso a="/polizas/soat" icono={<CarFront />} titulo="SOAT" detalle="Vencidos y por vencer" color="bg-warning-soft text-warning" />}
           {admin ? (
             <Acceso a="/tablero" icono={<LayoutDashboard />} titulo="Tablero gerencial" detalle="Cifras, detalle y Excel" color="bg-green-soft text-green" />
           ) : (
@@ -48,6 +49,7 @@ export default function InicioOrdenado() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Seccion titulo="Vencimientos">
           <TarjetaVencimientos resumen={vencimientos.data} urgentes={vencimientos.data?.urgentes} />
+          {SOAT_EN_INICIO && <TarjetaSoat />}
         </Seccion>
         <Seccion titulo="Pendientes">
           <Acceso a="/casos" icono={<ClipboardCheck />} titulo="Casos por revisar" detalle="Pagos, pólizas o comisiones por aclarar" color="bg-warning-soft text-warning" contador={casos.data} />
