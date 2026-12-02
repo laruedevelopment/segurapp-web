@@ -1,6 +1,4 @@
-import type { ReactNode } from 'react'
-import { Link } from 'react-router'
-import { AlertTriangle, CarFront, BarChart3, ChevronRight, ClipboardCheck, FilePlus2, FileSpreadsheet, Gauge, FolderOpen, LayoutDashboard, ReceiptText, Trash2, WalletCards } from 'lucide-react'
+import { AlertTriangle, CarFront, BarChart3, ClipboardCheck, FilePlus2, FileSpreadsheet, Gauge, FolderOpen, LayoutDashboard, ReceiptText, Trash2, WalletCards } from 'lucide-react'
 import { Contenido } from '@/components/layout/AppShell'
 import { useCasosPendientes } from '@/datos/casos'
 import { useConteoComisionesSospechosas } from '@/datos/comisionesRevision'
@@ -9,30 +7,9 @@ import TarjetaVencimientos from '@/paginas/polizas/TarjetaVencimientos'
 import { useConteoEliminaciones } from '@/datos/eliminacion'
 import { MODO_DEMO } from '@/lib/supabase'
 import { esAdmin, useSesion, veComisiones } from '@/lib/sesion'
-import { cn } from '@/lib/utils'
-import { NOVEDADES } from '@/lib/novedades'
-
-function Acceso({ a, icono, titulo, detalle, color, contador }: { a: string; icono: ReactNode; titulo: string; detalle: string; color: string; contador?: number }) {
-  return (
-    <Link
-      to={a}
-      className="group flex items-center gap-4 rounded-xl border border-line bg-surface p-4 transition-shadow hover:shadow-md"
-    >
-      <div className={cn('flex size-12 shrink-0 items-center justify-center rounded-xl [&_svg]:size-6', color)}>{icono}</div>
-      <div className="min-w-0 flex-1">
-        <div className="font-semibold">{titulo}</div>
-        <div className="text-[13px] text-ink-soft">{detalle}</div>
-      </div>
-      {(contador ?? 0) > 0 && (
-        <span className="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning-ink">
-          <span aria-hidden="true">{contador}</span>
-          <span className="sr-only">{contador === 1 ? '1 pendiente' : `${contador} pendientes`}</span>
-        </span>
-      )}
-      <ChevronRight className="size-5 text-ink-soft transition-transform group-hover:translate-x-0.5" />
-    </Link>
-  )
-}
+import { MENU_Y_GUIA, NOVEDADES } from '@/lib/novedades'
+import { Acceso } from './Acceso'
+import InicioOrdenado from './InicioOrdenado'
 
 export default function Inicio() {
   const sesion = useSesion()
@@ -45,12 +22,13 @@ export default function Inicio() {
   const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches'
 
   return (
-    <Contenido className="max-w-4xl">
+    <Contenido className={MENU_Y_GUIA ? 'max-w-7xl' : 'max-w-4xl'}>
       <div className="mb-6 rounded-2xl bg-gradient-to-r from-navy to-navy-dark p-6 text-white">
         <div className="text-[13px] font-semibold text-white/70">{saludo},</div>
         <div className="text-2xl font-bold">{u?.nombre_usuario || u?.apodo_usuario}</div>
         <div className="mt-1 text-[13px] text-white/70">¿Qué desea hacer hoy?</div>
       </div>
+      {MENU_Y_GUIA ? <InicioOrdenado /> : (
       <div className="grid gap-3 sm:grid-cols-2">
         <Acceso a="/polizas/nueva" icono={<FilePlus2 />} titulo="Nueva póliza" detalle="Digitar a mano o desde el PDF con IA" color="bg-green-soft text-green" />
         <Acceso a="/polizas" icono={<ReceiptText />} titulo="Pólizas" detalle="Buscar, editar y controlar vencimientos" color="bg-navy-soft text-navy" />
@@ -110,6 +88,7 @@ export default function Inicio() {
           />
         )}
       </div>
+      )}
     </Contenido>
   )
 }
