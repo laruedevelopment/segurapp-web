@@ -123,32 +123,74 @@ export function construirLibro(filas: FilaReporte[], porVencer: FilaReporte[], h
   return wb
 }
 
+/** Una línea de la lista de vencimientos, venga del tablero o de la pantalla de seguimiento. */
+export interface LineaVencimiento {
+  dias: number | null
+  vence: Date | null
+  cliente: string | null
+  bien: string | null
+  codigo: number
+  nro: string | null
+  aseguradora: string | null
+  ramo: string | null
+  producto: string | null
+  prima: number
+  valor: number
+  asesor: string | null
+}
+
+export const ENCABEZADO_VENCIMIENTOS = ['Vence', 'F. Vencimiento', 'Cliente', 'Bien Asegurado', 'Código', 'Nro Póliza', 'Aseguradora', 'Ramo', 'Producto', 'Prima', 'Valor Póliza', 'Asesor']
+
+const aLinea = (r: FilaReporte, hoy: Date): LineaVencimiento => ({
+  dias: diasParaVencer(r, hoy),
+  vence: r.ffin,
+  cliente: r.p.nombre_cliente,
+  bien: nombreBien(r.p.bien_asegurado, r.p.nombre_ramo, r.p.nombre_prod, r.p.obs_poliza),
+  codigo: r.p.id,
+  nro: r.p.nro_poliza,
+  aseguradora: r.p.nombre_aseg,
+  ramo: r.p.nombre_ramo,
+  producto: r.p.nombre_prod,
+  prima: r.prima,
+  valor: r.p.valor_poliza ?? 0,
+  asesor: r.p.nombre_asesor,
+})
+
 /** Hoja de vencimientos y recordatorios, en el orden pedido por la agencia (sin teléfono). */
-function hojaVencimientos(filas: FilaReporte[], hoy: Date): WorkSheet {
+function hojaLineas(lineas: LineaVencimiento[]): WorkSheet {
   return hoja(
     [
-      ['Vence', 'F. Vencimiento', 'Cliente', 'Bien Asegurado', 'Código', 'Nro Póliza', 'Aseguradora', 'Ramo', 'Producto', 'Prima', 'Valor Póliza', 'Asesor'],
-      ...filas.map((r) => {
-        const p = r.p
-        const dias = diasParaVencer(r, hoy)
-        return [
-          dias == null ? '' : textoDias(dias),
-          fecha(r.ffin),
-          texto(p.nombre_cliente),
-          texto(nombreBien(p.bien_asegurado, p.nombre_ramo, p.nombre_prod, p.obs_poliza)),
-          p.id,
-          texto(p.nro_poliza),
-          texto(p.nombre_aseg),
-          texto(p.nombre_ramo),
-          texto(p.nombre_prod),
-          dinero(r.prima),
-          dinero(p.valor_poliza ?? 0),
-          texto(p.nombre_asesor),
-        ]
-      }),
+      ENCABEZADO_VENCIMIENTOS,
+      ...lineas.map((l) => [
+        l.dias == null ? '' : textoDias(l.dias),
+        fecha(l.vence),
+        texto(l.cliente),
+        texto(l.bien),
+        l.codigo,
+        texto(l.nro),
+        texto(l.aseguradora),
+        texto(l.ramo),
+        texto(l.producto),
+        dinero(l.prima),
+        dinero(l.valor),
+        texto(l.asesor),
+      ]),
     ],
     [18, 14, 34, 28, 9, 22, 24, 20, 26, 14, 14, 24],
   )
+}
+
+const hojaVencimientos = (filas: FilaReporte[], hoy: Date) => hojaLineas(filas.map((r) => aLinea(r, hoy)))
+
+export function construirLibroLineas(lineas: LineaVencimiento[]): XLSX.WorkBook {
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, hojaLineas(lineas), 'Vencimientos')
+  return wb
+}
+
+/** Descarga la lista de la pantalla de Vencimientos con el mismo detalle del tablero. */
+export function descargarLineas(lineas: LineaVencimiento[]) {
+  XLSX.writeFile(construirLibroLineas(lineas), `vencimientos_${marcaHora()}.xlsx`, { compression: true })
 }
 
 export function construirLibroVencimientos(filas: FilaReporte[], hoy: Date): XLSX.WorkBook {

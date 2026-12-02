@@ -2,10 +2,13 @@ import { FiltroRamos, useMarcasRamo } from '@/components/FiltroRamos'
 import { filtrarPorRamo, ramosDe } from '@/datos/ramosVencimientosLogica'
 import { NOVEDADES } from '@/lib/novedades'
 import { useEstadoSesion } from '@/lib/estadoSesion'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { toast } from 'sonner'
+import ImprimirVencimientos from './ImprimirVencimientos'
+import { aLineaVencimiento } from './vencimientosLineas'
 import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Mail, MessageCircle, Phone, RefreshCw, StickyNote } from 'lucide-react'
+import { CheckCircle2, FileSpreadsheet, Mail, MessageCircle, Phone, Printer, RefreshCw, StickyNote } from 'lucide-react'
 import { Contenido, EncabezadoPagina } from '@/components/layout/AppShell'
 import { Cargando, Chip, Etiqueta, MensajeError, Tarjeta, Vacio } from '@/components/ui/basicos'
 import { Boton } from '@/components/ui/button'
@@ -212,6 +215,23 @@ export default function Vencimientos() {
     [todas, vista, asesor, sem],
   )
   const seleccion = filas.filter((x) => marcadas.has(x.polizaId))
+  // Exportar e imprimir: las marcadas o, si no se marcó ninguna, todas las que se ven.
+  const paraSacar = seleccion.length > 0 ? seleccion : filas
+  const [imprimiendo, setImprimiendo] = useState(false)
+  const [exportando, setExportando] = useState(false)
+  const finImpresion = useCallback(() => setImprimiendo(false), [])
+  const exportar = async () => {
+    setExportando(true)
+    try {
+      const { descargarLineas } = await import('@/paginas/reportes/excel')
+      descargarLineas(paraSacar.map(aLineaVencimiento))
+      toast.success('Excel generado correctamente.')
+    } catch (e) {
+      toast.error(`Error al exportar: ${causaAmigable(e, 'No se pudo generar el archivo')}`)
+    } finally {
+      setExportando(false)
+    }
+  }
   const todasMarcadas = filas.length > 0 && seleccion.length === filas.length
   const alternar = (id: number) =>
     setMarcadas((m) => {
@@ -273,6 +293,23 @@ export default function Vencimientos() {
           <Chip activo={vista === 'todas'} onClick={() => setVista('todas')}>Todas</Chip>
           <SelectorSimple className="ml-auto h-8 w-44 text-[13px]" valor={asesor} vacio="Todos los asesores" opciones={asesores} onCambio={setAsesor} />
         </div>
+
+        {NOVEDADES && valido && filas.length > 0 && (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <span className="mr-auto text-[13px] text-ink-soft">
+              {seleccion.length > 0 ? `Saldrán las ${seleccion.length} marcadas.` : `Saldrán las ${filas.length} de la lista. Marque algunas para sacar solo esas.`}
+            </span>
+            <Boton variante="verde" tamano="sm" onClick={exportar} cargando={exportando}>
+              {!exportando && <FileSpreadsheet />}
+              Exportar a Excel
+            </Boton>
+            <Boton variante="secundario" tamano="sm" onClick={() => setImprimiendo(true)}>
+              <Printer />
+              Imprimir
+            </Boton>
+          </div>
+        )}
+        {imprimiendo && <ImprimirVencimientos filas={paraSacar} detalle={`Del ${fmtFecha(aFecha(rango.desde))} al ${fmtFecha(aFecha(rango.hasta))}${asesor ? ` · Asesor: ${asesor}` : ''}`} alTerminar={finImpresion} />}
 
         {!valido ? null : consulta.isError && !consulta.data ? (
           <MensajeError error={causaAmigable(consulta.error, 'No se pudieron cargar los vencimientos')} />

@@ -26,6 +26,8 @@ export interface Vencimiento {
   /** Cuántas veces más está registrado el mismo SOAT o recordatorio. */
   repetidas?: number
   prima: number
+  /** Valor total de la póliza. */
+  valor?: number
   vence: string
   dias: number
   estado: EstadoSeguimiento
@@ -46,6 +48,7 @@ interface FilaVista {
   aseg_id: number | null
   ffin_poliza: string
   prima_poliza: number | null
+  valor_poliza: number | null
   bien_asegurado: string | null
   obs_poliza: string | null
   nombre_cliente: string | null
@@ -75,7 +78,7 @@ export async function listarVencimientos(rango?: RangoFechas): Promise<Vencimien
   const { desde, hasta } = rango ?? rangoPorDefecto(h)
   const { data, error } = await db
     .from('vw_polizas_busqueda')
-    .select('id, nro_poliza, cliente_id, ramo_id, aseg_id, ffin_poliza, prima_poliza, bien_asegurado, obs_poliza, nombre_cliente, tel_cliente, nombre_aseg, nombre_asesor, nombre_ramo, nombre_prod')
+    .select('id, nro_poliza, cliente_id, ramo_id, aseg_id, ffin_poliza, prima_poliza, valor_poliza, bien_asegurado, obs_poliza, nombre_cliente, tel_cliente, nombre_aseg, nombre_asesor, nombre_ramo, nombre_prod')
     .neq('estado_poliza_id', 'A')
     .gte('ffin_poliza', desde)
     .lte('ffin_poliza', hasta)
@@ -166,6 +169,7 @@ export async function listarVencimientos(rango?: RangoFechas): Promise<Vencimien
       anexos: c.anexos,
       repetidas,
       prima: Number(p.prima_poliza ?? 0),
+      valor: Number(p.valor_poliza ?? 0),
       vence: p.ffin_poliza,
       dias: fin ? diasEntre(h, fin) : 0,
       renovadaAuto: renovadas.has(p.id),
