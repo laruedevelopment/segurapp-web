@@ -11,14 +11,16 @@ import { mensajeSeguro, mensajeSoat } from '@/datos/mensajeLogica'
 import { CLAVE_PLANTILLAS, guardarPlantilla, restaurarPlantilla, usePlantillas } from '@/datos/plantillasMensaje'
 import { MAXIMO_PLANTILLA, NOMBRES_PLANTILLA, PLANTILLAS_ORIGINALES, VARIABLES, variablesDesconocidas, type ClavePlantilla, type Plantillas, type Variable } from '@/datos/plantillasMensajeLogica'
 import { useEmpresa } from '@/lib/empresa'
+import { MENU_Y_GUIA } from '@/lib/novedades'
+import GuiaVariables from './GuiaVariables'
 import { causaAmigable } from '@/lib/errores'
 import { useSesion } from '@/lib/sesion'
 
 const CLAVES = Object.keys(NOMBRES_PLANTILLA) as ClavePlantilla[]
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-/** Cómo quedaría el mensaje con un cliente de ejemplo. */
-function ejemplo(clave: ClavePlantilla, texto: string, persona: string | null, empresa: string) {
+/** Cómo quedaría el mensaje con un cliente de ejemplo (en seguros: de hogar o de vehículo). */
+function ejemplo(clave: ClavePlantilla, texto: string, persona: string | null, empresa: string, deVehiculo = false) {
   const ahora = new Date()
   const dias = clave.endsWith('vencido') ? -12 : 20
   const vence = iso(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + dias))
@@ -28,7 +30,8 @@ function ejemplo(clave: ClavePlantilla, texto: string, persona: string | null, e
     const conFecha = clave !== 'soat_sin_fecha'
     return mensajeSoat({ cliente: 'MARÍA FERNANDA GÓMEZ', placa: 'ABC123', vence: conFecha ? vence : null, dias: conFecha ? dias : null }, remitente, ahora, plantillas)
   }
-  return mensajeSeguro({ cliente: 'MARÍA FERNANDA GÓMEZ', ramo: 'HOGAR', producto: 'HOGAR', aseguradora: 'ASEGURADORA DE EJEMPLO', nroPoliza: '123456-0', bien: 'CALLE 10 # 20-30', vence, dias }, remitente, ahora, plantillas)
+  const tipo = deVehiculo ? { ramo: 'LIVIANOS', producto: 'AUTOMOVILES', bien: 'ABC123' } : { ramo: 'HOGAR', producto: 'HOGAR', bien: 'CALLE 10 # 20-30' }
+  return mensajeSeguro({ cliente: 'MARÍA FERNANDA GÓMEZ', ...tipo, aseguradora: 'ASEGURADORA DE EJEMPLO', nroPoliza: '123456-0', vence, dias }, remitente, ahora, plantillas)
 }
 
 /** Los textos que se escriben a los clientes. El cambio vale para todos los usuarios. */
@@ -98,16 +101,27 @@ export default function Mensajes() {
             <Tarjeta className="flex flex-col gap-3 p-4">
               <div className="text-[13px] font-semibold">Texto {esPropia ? '(cambiado por la agencia)' : '(original)'}</div>
               <AreaTexto ref={area} value={texto} rows={16} maxLength={MAXIMO_PLANTILLA} aria-label="Texto de la plantilla" onChange={(e) => escribir(e.target.value)} />
-              <div>
-                <div className="mb-1 text-[12px] text-ink-soft">Pulse un dato para insertarlo donde está el cursor. A cada cliente le saldrá el suyo.</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {(Object.keys(VARIABLES) as Variable[]).map((v) => (
-                    <button key={v} type="button" title={VARIABLES[v]} onClick={() => insertar(v)} className="rounded-full border border-line-strong px-2.5 py-1 text-[12px] font-semibold text-navy hover:bg-muted">
-                      {`{${v}}`}
-                    </button>
-                  ))}
+              {MENU_Y_GUIA ? (
+                <GuiaVariables
+                  insertar={insertar}
+                  ejemploDe={(v) => {
+                    const valor = ejemplo(clave, `{${v}}`, usuario?.nombre_usuario ?? null, empresa.nombre)
+                    if (valor || !clave.startsWith('seguro')) return { valor, nota: '' }
+                    return { valor: ejemplo(clave, `{${v}}`, usuario?.nombre_usuario ?? null, empresa.nombre, true), nota: 'en un seguro de vehículo' }
+                  }}
+                />
+              ) : (
+                <div>
+                  <div className="mb-1 text-[12px] text-ink-soft">Pulse un dato para insertarlo donde está el cursor. A cada cliente le saldrá el suyo.</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(Object.keys(VARIABLES) as Variable[]).map((v) => (
+                      <button key={v} type="button" title={VARIABLES[v]} onClick={() => insertar(v)} className="rounded-full border border-line-strong px-2.5 py-1 text-[12px] font-semibold text-navy hover:bg-muted">
+                        {`{${v}}`}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
               {malas.length > 0 && <div className="text-[13px] text-danger">Estos datos no existen y saldrían tal cual: {malas.map((m) => `{${m}}`).join(', ')}.</div>}
               <div className="flex flex-wrap gap-2">
                 <Boton cargando={guardar.isPending} disabled={!cambiado || !texto.trim() || malas.length > 0 || consulta.isError} onClick={() => guardar.mutate({ clave, texto: texto.trim() })}>

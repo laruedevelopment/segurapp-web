@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { cargarEmpresa } from '@/datos/empresa'
 import { useEmpresa } from '@/lib/empresa'
 import { useState, type ReactNode } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Outlet, useNavigate } from 'react-router'
 import { Dialog } from 'radix-ui'
 import { AlarmClock, AlertTriangle, BarChart3, Building2, CarFront, ClipboardCheck, FilePlus2, FileSpreadsheet, FolderOpen, Home, Gauge, LayoutDashboard, LogOut, Menu, MessageSquareText, PanelLeftClose, PanelLeftOpen, ReceiptText, Trash2, WalletCards, X } from 'lucide-react'
 import { useCasosPendientes } from '@/datos/casos'
@@ -10,19 +10,9 @@ import { useConteoComisionesSospechosas } from '@/datos/comisionesRevision'
 import { useConteoEliminaciones } from '@/datos/eliminacion'
 import { cerrarSesion, esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import { ES_PRUEBAS, MODO_DEMO } from '@/lib/supabase'
-import { EN_REVISION, NOVEDADES } from '@/lib/novedades'
+import { EN_REVISION, MENU_Y_GUIA, NOVEDADES } from '@/lib/novedades'
 import { cn } from '@/lib/utils'
-
-interface ItemMenu {
-  a: string
-  texto: string
-  icono: ReactNode
-  visible?: boolean
-  /** Insignia de pendientes (no se muestra si es 0 o no hay dato). */
-  contador?: number
-  /** Rutas que no cuentan como "dentro" de este ítem (por ser otro ítem del menú). */
-  excluir?: string[]
-}
+import { MenuLateral, type ItemMenu } from './MenuLateral'
 
 const CLAVE_MENU = 'segurapp.menu.colapsado'
 
@@ -52,7 +42,6 @@ export function AppShell() {
       return !c
     })
   const usuario = sesion?.usuario
-  const { pathname } = useLocation()
   const casos = useCasosPendientes()
   const comisionesRevisar = useConteoComisionesSospechosas()
   const eliminaciones = useConteoEliminaciones()
@@ -96,46 +85,7 @@ export function AppShell() {
     navigate('/login', { replace: true })
   }
 
-  const menuDe = (c: boolean) => (
-    <nav aria-label="Menú principal" className={cn('flex flex-1 flex-col gap-1 overflow-y-auto', c ? 'p-2' : 'p-3')}>
-      {items
-        .filter((i) => i.visible !== false)
-        .map((i) => {
-          const activoManual = i.excluir ? pathname.startsWith(i.a) && !i.excluir.some((x) => pathname.startsWith(x)) : undefined
-          return (
-            <NavLink
-              key={i.a}
-              to={i.a}
-              end={i.a === '/'}
-              onClick={() => setMenuMovil(false)}
-              title={c ? i.texto : undefined}
-              aria-label={c ? i.texto : undefined}
-              className={({ isActive }) =>
-                cn(
-                  'relative flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2.5 font-semibold transition-colors [&_svg]:size-[18px]',
-                  c && 'justify-center px-0',
-                  (activoManual ?? isActive) ? 'bg-navy text-white' : 'text-ink-soft hover:bg-muted hover:text-ink',
-                )
-              }
-            >
-              {i.icono}
-              {!c && <span className="flex-1">{i.texto}</span>}
-              {!!i.contador && (
-                <span
-                  className={cn(
-                    'num rounded-full bg-warning-soft px-2 text-[12px] font-semibold text-warning-ink',
-                    c && 'absolute right-0.5 top-0.5 px-1.5 text-[10px] leading-4',
-                  )}
-                >
-                  <span aria-hidden="true">{i.contador}</span>
-                  <span className="sr-only">{i.contador === 1 ? '1 pendiente' : `${i.contador} pendientes`}</span>
-                </span>
-              )}
-            </NavLink>
-          )
-        })}
-    </nav>
-  )
+  const menuDe = (c: boolean) => <MenuLateral opciones={items} agrupado={MENU_Y_GUIA} colapsado={c} alElegir={() => setMenuMovil(false)} />
 
   const pieDe = (c: boolean) =>
     usuario && (

@@ -188,7 +188,16 @@ const enlace = (nombre) => pagina.getByRole('link', { name: nombre })
 const boton = (nombre) => pagina.getByRole('button', { name: nombre })
 // "Guardar" exacto: no confundir con "Guardar borrador" ni "Guardar póliza".
 const botonGuardar = () => pagina.getByRole('button', { name: 'Guardar', exact: true })
+/** Si la opción está dentro de un grupo cerrado del menú, lo abre. */
+const abrirGrupo = async (nombre) => {
+  for (const g of ['Comisiones', 'Pendientes', 'Ajustes']) {
+    if (await enlace(nombre).first().isVisible()) return
+    const b = pagina.getByRole('button', { name: new RegExp(`^${g}`) }).first()
+    if ((await b.count()) && (await b.getAttribute('aria-expanded')) === 'false') await b.click()
+  }
+}
 const ir = async (nombre) => {
+  await abrirGrupo(nombre)
   await clic(enlace(nombre).first())
   await pagina.waitForLoadState('networkidle').catch(() => {})
   await pausa(700)

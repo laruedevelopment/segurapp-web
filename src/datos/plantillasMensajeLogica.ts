@@ -59,23 +59,42 @@ export const NOMBRES_PLANTILLA: Record<ClavePlantilla, string> = {
   seguro_vencido: 'Seguro vencido',
 }
 
-/** Las variables que se pueden usar, con su explicación. */
+/** Las variables que se pueden usar, explicadas para quien escribe el mensaje. */
 export const VARIABLES = {
-  saludo: 'Saludo según la hora, con el nombre: "Buenos días, Carlos"',
-  presentacion: '"Le saluda (usuario), de (empresa)"',
-  vehiculo: '"su vehículo de placa ABC123"',
-  seguro: '"el seguro de su vehículo de placa…", "su seguro de hogar"…',
-  cuando: '"vence el 8 de enero de 2027 (faltan 37 días)" o "venció…"',
-  fecha: 'Solo la fecha: "8 de enero de 2027"',
-  dias: 'Días que faltan o que pasaron',
-  nombre: 'Primer nombre del cliente, o el nombre de la empresa',
-  placa: 'La placa o placas',
-  aseguradora: 'Nombre de la aseguradora',
-  poliza: 'Número de la póliza',
-  bien: 'Bien asegurado (cuando no es un vehículo)',
-  asesor: 'Nombre de quien tiene la sesión abierta',
-  empresa: 'Nombre de la agencia',
-  despedida: '"¡Que tenga un excelente día!", según la hora',
+  saludo: 'El saludo según la hora, con el nombre del cliente. Cambia solo entre días, tardes y noches.',
+  presentacion: 'Dice quién escribe: la persona que tiene la sesión abierta y el nombre de la agencia.',
+  vehiculo: 'El vehículo del cliente con su placa, ya redactado para ponerlo dentro de una frase.',
+  seguro: 'El seguro que vence, ya redactado según su tipo: vehículo, hogar, vida, cumplimiento…',
+  cuando: 'La frase completa del vencimiento: dice si vence o ya venció, la fecha y los días. Es la más útil.',
+  fecha: 'Solo la fecha de vencimiento, sin más palabras.',
+  dias: 'Solo el número de días que faltan, o que pasaron si ya venció.',
+  nombre: 'El primer nombre del cliente. Si es una empresa, su nombre completo.',
+  placa: 'Solo la placa, o las placas si son varios vehículos.',
+  aseguradora: 'La compañía de seguros de la póliza. No se usa en los mensajes de SOAT.',
+  poliza: 'El número de la póliza. No se usa en los mensajes de SOAT.',
+  bien: 'Lo asegurado cuando no es un vehículo: una dirección, un contrato… No se usa en SOAT.',
+  asesor: 'El primer nombre de quien tiene la sesión abierta.',
+  empresa: 'El nombre de la agencia.',
+  despedida: 'La despedida según la hora: excelente día, excelente tarde o feliz noche.',
+}
+
+/** Nombre corto de cada variable, para mostrarla. */
+export const NOMBRES_VARIABLE: Record<keyof typeof VARIABLES, string> = {
+  saludo: 'Saludo',
+  presentacion: 'Presentación',
+  vehiculo: 'Vehículo',
+  seguro: 'Seguro',
+  cuando: 'Cuándo vence',
+  fecha: 'Fecha',
+  dias: 'Días',
+  nombre: 'Nombre',
+  placa: 'Placa',
+  aseguradora: 'Aseguradora',
+  poliza: 'Número de póliza',
+  bien: 'Bien asegurado',
+  asesor: 'Asesor',
+  empresa: 'Agencia',
+  despedida: 'Despedida',
 }
 
 export type Variable = keyof typeof VARIABLES

@@ -20,3 +20,9 @@ export const EN_REVISION: boolean = true
  * para publicarlo en producción, dejar `true`.
  */
 export const VISTA_AMPLIA: boolean = ES_AMBIENTE_PRUEBAS
+
+/**
+ * En revisión: menú lateral agrupado y la guía de variables en Mensajes. Solo en la copia de
+ * pruebas; para publicarlo en producción, dejar `true`.
+ */
+export const MENU_Y_GUIA: boolean = ES_AMBIENTE_PRUEBAS
