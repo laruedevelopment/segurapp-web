@@ -10,7 +10,8 @@ export const NOVEDADES: boolean = true
 
 /**
  * Cambios que todavía se están revisando: solo en la copia de pruebas. Hoy: qué hacer con los
- * vehículos que el RUNT no encuentra (descartar o consultar con otro propietario).
+ * vehículos que el RUNT no encuentra (descartar o consultar con otro propietario) y el mensaje
+ * ya escrito para el cliente (WhatsApp o copiar) en SOAT y vencimientos.
  * Para publicarlos en producción, dejar `true`.
  */
 export const EN_REVISION: boolean = ES_AMBIENTE_PRUEBAS

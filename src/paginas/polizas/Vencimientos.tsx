@@ -1,6 +1,8 @@
 import { FiltroRamos, useMarcasRamo } from '@/components/FiltroRamos'
 import { filtrarPorRamo, ramosDe } from '@/datos/ramosVencimientosLogica'
-import { NOVEDADES } from '@/lib/novedades'
+import { EN_REVISION, NOVEDADES } from '@/lib/novedades'
+import MensajeCliente from '@/components/MensajeCliente'
+import { admiteMensaje, mensajeSeguro } from '@/datos/mensajeLogica'
 import { useEstadoSesion } from '@/lib/estadoSesion'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -115,7 +117,16 @@ function Fila({ v, marcada, onMarcar }: { v: Vencimiento; marcada: boolean; onMa
             ) : (
               <span className="inline-flex h-9 items-center px-2 text-[12px] text-ink-soft">Sin teléfono</span>
             )}
-            {wa && (
+            {EN_REVISION && admiteMensaje(v.nombreRamo, v.nombreProd) && (
+              <MensajeCliente
+                cliente={v.nombreCliente}
+                telefono={v.telCliente}
+                redactar={(r, ahora) =>
+                  mensajeSeguro({ cliente: v.nombreCliente, ramo: v.nombreRamo, producto: v.nombreProd, aseguradora: v.nombreAseg, nroPoliza: v.nroPoliza, bien: v.bien, vence: v.vence, dias: v.dias }, r, ahora)
+                }
+              />
+            )}
+            {!EN_REVISION && wa && (
               <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp"
                 className="inline-flex size-9 items-center justify-center rounded-[10px] border border-line-strong text-green hover:bg-muted">
                 <MessageCircle className="size-4" />

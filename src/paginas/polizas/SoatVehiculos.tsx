@@ -14,6 +14,8 @@ import { causaAmigable } from '@/lib/errores'
 import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
 import { esAdmin, useSesion } from '@/lib/sesion'
 import { EN_REVISION, NOVEDADES } from '@/lib/novedades'
+import MensajeCliente from '@/components/MensajeCliente'
+import { mensajeSoat } from '@/datos/mensajeLogica'
 import { useGestionRunt } from '@/datos/runtGestion'
 import { gestionDeFilas, noEncontrados, separarDescartados, type GestionRunt as Gestion } from '@/datos/runtGestionLogica'
 import GestionRunt from './GestionRunt'
@@ -73,7 +75,14 @@ function Fila({ f, ficha, conRunt, gestion }: { f: FilaSoat; ficha: VehiculoRunt
             ) : (
               <span className="inline-flex h-9 items-center px-2 text-[12px] text-ink-soft">Sin teléfono</span>
             )}
-            {wa && (
+            {EN_REVISION && (
+              <MensajeCliente
+                cliente={v.nombreCliente}
+                telefono={v.tel}
+                redactar={(r, ahora) => mensajeSoat({ cliente: v.nombreCliente, placa: f.placa, vence: f.soatVence, dias: f.dias }, r, ahora)}
+              />
+            )}
+            {!EN_REVISION && wa && (
               <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp" className="inline-flex size-9 items-center justify-center rounded-[10px] border border-line-strong text-green hover:bg-muted">
                 <MessageCircle className="size-4" />
               </a>

@@ -18,7 +18,9 @@ import { cn } from '@/lib/utils'
 import type { PropsTab } from './comun'
 import { diasVence, filtrarTablero, nombreHojaVencimientos, sinRepetidos, totales, valorDe } from './logica'
 import { useEstadoSesion } from '@/lib/estadoSesion'
-import { NOVEDADES } from '@/lib/novedades'
+import { EN_REVISION, NOVEDADES } from '@/lib/novedades'
+import MensajeCliente from '@/components/MensajeCliente'
+import { admiteMensaje, mensajeSeguro } from '@/datos/mensajeLogica'
 
 const GRUPOS: { sem: Semaforo; texto: string; clase: string }[] = [
   { sem: 'vencida', texto: 'vencidas', clase: 'bg-danger text-white' },
@@ -68,6 +70,30 @@ export default function TabVencimientos({ todas, filtros, hoy }: PropsTab) {
         ordenar: (r) => diasVence(r, hoy) ?? 0,
       },
       { id: 'ffin', titulo: 'F. Venc.', ancho: 100, celda: (r) => <span className="num">{fmtFecha(r.ffin)}</span>, ordenar: (r) => r.ffin?.getTime() ?? 0 },
+      ...(EN_REVISION
+        ? ([
+            {
+              id: 'mensaje',
+              titulo: 'Mensaje',
+              ancho: 80,
+              celda: (r) =>
+                admiteMensaje(r.p.nombre_ramo, r.p.nombre_prod) && r.ffin ? (
+                  <MensajeCliente
+                    compacto
+                    cliente={r.p.nombre_cliente}
+                    telefono={r.p.tel_cliente}
+                    redactar={(rem, ahora) =>
+                      mensajeSeguro(
+                        { cliente: r.p.nombre_cliente, ramo: r.p.nombre_ramo, producto: r.p.nombre_prod, aseguradora: r.p.nombre_aseg, nroPoliza: r.p.nro_poliza, bien: bienDe(r), vence: (r.p.ffin_poliza ?? '').slice(0, 10), dias: diasVence(r, hoy) ?? 0 },
+                        rem,
+                        ahora,
+                      )
+                    }
+                  />
+                ) : null,
+            },
+          ] satisfies Columna<FilaReporte>[])
+        : []),
       { id: 'cliente', titulo: 'Cliente', ancho: 260, celda: (r) => <span className="truncate">{r.p.nombre_cliente ?? '—'}</span>, ordenar: (r) => (r.p.nombre_cliente ?? '').toLowerCase(), titleDe: (r) => r.p.nombre_cliente ?? undefined },
       { id: 'bien', titulo: 'Bien asegurado', ancho: 200, celda: (r) => <span className="truncate">{bienDe(r) || '—'}</span>, ordenar: (r) => bienDe(r).toLowerCase(), titleDe: (r) => r.p.bien_asegurado ?? undefined },
       { id: 'id', titulo: 'Código', ancho: 80, celda: (r) => <span className="num">{r.p.id}</span>, ordenar: (r) => r.p.id },
