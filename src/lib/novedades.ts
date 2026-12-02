@@ -1,5 +1,3 @@
-import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
-
 /**
  * Cambios de diciembre 2026: menú unificado en el Tablero, búsquedas que se conservan,
  * recordatorios de SOAT sin repetir, Excel e impresión de vencimientos y consulta del RUNT.
@@ -9,9 +7,8 @@ import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
 export const NOVEDADES: boolean = true
 
 /**
- * Cambios que todavía se están revisando: solo en la copia de pruebas. Hoy: qué hacer con los
- * vehículos que el RUNT no encuentra (descartar o consultar con otro propietario) y el mensaje
- * ya escrito para el cliente (WhatsApp o copiar) en SOAT y vencimientos.
- * Para publicarlos en producción, dejar `true`.
+ * Para cambios que todavía se están revisando: poner `ES_AMBIENTE_PRUEBAS` (de `@/lib/ambiente`) y
+ * así solo se ven en la copia de pruebas. Lo último que pasó por aquí ya está publicado: vehículos
+ * que el RUNT no encuentra y mensajes para clientes con plantillas editables.
  */
-export const EN_REVISION: boolean = ES_AMBIENTE_PRUEBAS
+export const EN_REVISION: boolean = true
