@@ -1,3 +1,6 @@
+import { FiltroRamos, useMarcasRamo } from '@/components/FiltroRamos'
+import { filtrarPorRamo, ramosDe } from '@/datos/ramosVencimientosLogica'
+import { NOVEDADES } from '@/lib/novedades'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { AlertTriangle, CalendarClock, Clock, RefreshCw, TriangleAlert } from 'lucide-react'
@@ -43,7 +46,15 @@ function TablaRenovacion({ grupos, onTap, seleccionado }: { grupos: GrupoRenovac
   )
 }
 
-export default function TabRenovaciones({ filas, todas, filtros, cambiar, hoy }: PropsTab) {
+export default function TabRenovaciones({ filas: filtradas, todas, filtros, cambiar, hoy }: PropsTab) {
+  const conCasillas = NOVEDADES && filtros.ramo.length === 0
+  const [marcas, setMarcas] = useMarcasRamo()
+  // Las cantidades de las casillas son las del período que muestra esta pestaña: un año atrás y uno adelante.
+  const ramos = useMemo(
+    () => ramosDe(filtradas.filter((r) => Math.abs(diasVence(r, hoy) ?? 9999) <= 365), (r) => r.p.nombre_ramo),
+    [filtradas, hoy],
+  )
+  const filas = useMemo(() => (conCasillas ? filtrarPorRamo(filtradas, marcas, (r) => r.p.nombre_ramo) : filtradas), [filtradas, marcas, conCasillas])
   const [medida, setMedida] = useState<Medida>('valor')
   const an = useMemo(() => analizarRenovacion(filas, todas, hoy), [filas, todas, hoy])
   const meses = useMemo(() => vencePorMes(filas, hoy, 12), [filas, hoy])
@@ -58,6 +69,7 @@ export default function TabRenovaciones({ filas, todas, filtros, cambiar, hoy }:
 
   return (
     <div className="flex flex-col gap-4">
+      {conCasillas && <FiltroRamos ramos={ramos} marcas={marcas} onCambio={setMarcas} />}
       <Rejilla anchoMinimo={210}>
         <KpiTile etiqueta="Vencen en 0–30 días" valor={fmtEntero(cuenta(0, 30))} icono={<AlertTriangle />} color={DashColors.malo} onTap={() => ir(0, 30)} />
         <KpiTile etiqueta="Vencen en 31–60 días" valor={fmtEntero(cuenta(31, 60))} icono={<Clock />} color={DashColors.alerta} onTap={() => ir(31, 60)} />

@@ -1,3 +1,6 @@
+import { FiltroRamos, useMarcasRamo } from '@/components/FiltroRamos'
+import { filtrarPorRamo, ramosDe } from '@/datos/ramosVencimientosLogica'
+import { NOVEDADES } from '@/lib/novedades'
 import { useEstadoSesion } from '@/lib/estadoSesion'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -171,7 +174,14 @@ export default function Vencimientos() {
   const elegirSem = (s: Semaforo | null) => setParams(s ? { sem: s } : {}, { replace: true })
   const [vista, setVista] = useEstadoSesion<Vista>('venc.vista', 'pendientes')
   const [asesor, setAsesor] = useEstadoSesion<string | null>('venc.asesor', null)
-  const todas = consulta.data
+  const [marcas, setMarcas] = useMarcasRamo()
+  const completas = consulta.data
+  const ramos = useMemo(() => ramosDe(completas ?? [], (x) => x.nombreRamo), [completas])
+  // Todo lo de la pantalla (semáforo, estados y lista) sigue los ramos marcados.
+  const todas = useMemo(
+    () => (NOVEDADES && completas ? filtrarPorRamo(completas, marcas, (x) => x.nombreRamo) : completas),
+    [completas, marcas],
+  )
   const qc = useQueryClient()
   const [marcadas, setMarcadas] = useState<Set<number>>(new Set())
   const [estadoLote, setEstadoLote] = useState<EstadoSeguimiento | null>(null)
@@ -235,6 +245,7 @@ export default function Vencimientos() {
           ))}
         </div>
         {!valido && <MensajeError error="La fecha inicial debe ser anterior o igual a la final." />}
+        {NOVEDADES && <FiltroRamos ramos={ramos} marcas={marcas} onCambio={setMarcas} />}
         <div className="flex flex-wrap items-center gap-2">
           {SEMAFOROS.map((x) => {
             const n = (todas ?? []).filter((f) => semaforo(f.dias) === x.sem && !estaCerrado(f.estado) && (!asesor || f.nombreAsesor === asesor)).length

@@ -1,3 +1,5 @@
+import { FiltroRamos, useMarcasRamo } from '@/components/FiltroRamos'
+import { filtrarPorRamo, ramosDe } from '@/datos/ramosVencimientosLogica'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { AlarmClock, FileSpreadsheet } from 'lucide-react'
@@ -35,7 +37,10 @@ export default function TabVencimientos({ todas, filtros, hoy }: PropsTab) {
   const sinVentana = !filtros.ffinRel && !filtros.ffinRango.desde && !filtros.ffinRango.hasta
 
   // Misma lista de pólizas con los filtros de arriba; si no hay ventana de vencimiento, la de 12 meses.
-  const filas = useMemo(() => {
+  // Si arriba se escogió un ramo a propósito, ese filtro manda sobre las casillas.
+  const conCasillas = NOVEDADES && filtros.ramo.length === 0
+  const [marcas, setMarcas] = useMarcasRamo()
+  const enVentana = useMemo(() => {
     const f = sinVentana ? { ...filtros, ffinRel: { sentido: 'siguiente' as const, n: 12, unidad: 'meses' as const } } : filtros
     return sinRepetidos(
       filtrarTablero(todas, f, hoy)
@@ -43,6 +48,8 @@ export default function TabVencimientos({ todas, filtros, hoy }: PropsTab) {
         .sort((a, b) => a.ffin!.getTime() - b.ffin!.getTime()),
     )
   }, [todas, filtros, hoy, sinVentana])
+  const ramos = useMemo(() => ramosDe(enVentana, (r) => r.p.nombre_ramo), [enVentana])
+  const filas = useMemo(() => (conCasillas ? filtrarPorRamo(enVentana, marcas, (r) => r.p.nombre_ramo) : enVentana), [enVentana, marcas, conCasillas])
 
   const cuenta = (s: Semaforo) => filas.filter((r) => semaforo(diasVence(r, hoy) ?? 0) === s).length
   const visibles = useMemo(() => (sem ? filas.filter((r) => semaforo(diasVence(r, hoy) ?? 0) === sem) : filas), [filas, sem, hoy])
@@ -106,6 +113,7 @@ export default function TabVencimientos({ todas, filtros, hoy }: PropsTab) {
           Mostrando los <b>siguientes 12 meses</b>. Cambie la ventana en el filtro "F. vencimiento" de arriba (por ejemplo, "Siguientes 30 días" o "Anteriores 30 días" para las ya vencidas).
         </Aviso>
       )}
+      {conCasillas && <FiltroRamos ramos={ramos} marcas={marcas} onCambio={setMarcas} />}
       <div className="flex flex-wrap items-center gap-2">
         {GRUPOS.map((g) => (
           <button

@@ -1,4 +1,6 @@
 import { quitarRepetidos } from './recordatoriosLogica'
+import { filtrarPorRamo, type MarcasRamo } from './ramosVencimientosLogica'
+import { leerSesion } from '@/lib/estadoSesion'
 import { NOVEDADES } from '@/lib/novedades'
 import { nombreBien } from '@/lib/placa'
 import { useQuery } from '@tanstack/react-query'
@@ -198,6 +200,7 @@ export function useConteoVencimientos(activo = true) {
     queryFn: () => listarVencimientos(),
     staleTime: 60_000,
     enabled: activo,
-    select: resumir,
+    // La tarjeta de Inicio cuenta lo mismo que se ve en la lista (según los ramos marcados).
+    select: (filas) => resumir(NOVEDADES ? filtrarPorRamo(filas, leerSesion<MarcasRamo>('ramosVencimientos', {}), (x) => x.nombreRamo) : filas),
   })
 }

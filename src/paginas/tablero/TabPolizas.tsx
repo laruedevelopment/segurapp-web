@@ -1,3 +1,6 @@
+import { useMarcasRamo } from '@/components/FiltroRamos'
+import { filtrarPorRamo } from '@/datos/ramosVencimientosLogica'
+import { NOVEDADES } from '@/lib/novedades'
 import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
 import { etiquetaOrigen, etiquetaOrigenCorta } from '@/paginas/polizas/formulario/origen'
 import { useMemo, useState } from 'react'
@@ -22,6 +25,7 @@ export default function TabPolizas({ filas, filtros, hoy }: PropsTab) {
   const navigate = useNavigate()
   const [exportando, setExportando] = useState(false)
   const t = useMemo(() => totales(filas), [filas])
+  const [marcas] = useMarcasRamo()
 
   const columnas: Columna<FilaReporte>[] = useMemo(
     () => [
@@ -49,7 +53,8 @@ export default function TabPolizas({ filas, filtros, hoy }: PropsTab) {
     await new Promise((r) => setTimeout(r, 50))
     try {
       const { descargarExcel } = await import('@/paginas/reportes/excel')
-      descargarExcel(filas, filasHojaVencimientos(filas, filtros, hoy), hoy, nombreHojaVencimientos())
+      const porVencer = filasHojaVencimientos(filas, filtros, hoy)
+      descargarExcel(filas, NOVEDADES && filtros.ramo.length === 0 ? filtrarPorRamo(porVencer, marcas, (r) => r.p.nombre_ramo) : porVencer, hoy, nombreHojaVencimientos())
       toast.success('Excel generado correctamente.')
     } catch (e) {
       toast.error(`Error al exportar: ${mensajeAmigable(e)}`)
