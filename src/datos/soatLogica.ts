@@ -49,6 +49,20 @@ const diasEntre = (a: Date, b: Date) => Math.round((Date.UTC(b.getFullYear(), b.
 
 export const esTodoRiesgo = (v: Pick<VehiculoPoliza, 'producto' | 'ramo'>) => /todo\s*riesgo/i.test(`${v.producto ?? ''} ${v.ramo ?? ''}`)
 
+/**
+ * Filtra por placa o cliente y, si se pide, solo todo riesgo. Cuando ningún producto dice "todo
+ * riesgo" ese filtro no se aplica: dejaría la lista vacía y la casilla ni siquiera se muestra.
+ */
+export function filtrarVehiculos(filas: FilaSoat[], q: string, soloTodoRiesgo: boolean): FilaSoat[] {
+  const t = q.trim().toLowerCase()
+  const porTipo = soloTodoRiesgo && filas.some((f) => esTodoRiesgo(f.vehiculo))
+  return filas.filter(
+    (f) =>
+      (!porTipo || esTodoRiesgo(f.vehiculo)) &&
+      (!t || f.placa.toLowerCase().includes(t) || (f.vehiculo.nombreCliente ?? '').toLowerCase().includes(t)),
+  )
+}
+
 export function estadoSoat(dias: number | null): EstadoSoat {
   if (dias == null) return 'sin'
   if (dias < 0) return 'vencido'

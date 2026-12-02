@@ -2,13 +2,13 @@ import { useEstadoSesion } from '@/lib/estadoSesion'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, MessageCircle, Phone, Plus, RefreshCw } from 'lucide-react'
+import { CheckCircle2, FilterX, MessageCircle, Phone, Plus, RefreshCw, X } from 'lucide-react'
 import { Contenido, EncabezadoPagina } from '@/components/layout/AppShell'
 import { Cargando, Chip, Etiqueta, MensajeError, Tarjeta, Vacio } from '@/components/ui/basicos'
 import { Boton } from '@/components/ui/button'
 import { Input } from '@/components/ui/campos'
 import { CLAVE_SOAT, listarSoatVehiculos } from '@/datos/soat'
-import { esTodoRiesgo, type EstadoSoat, type FilaSoat } from '@/datos/soatLogica'
+import { esTodoRiesgo, filtrarVehiculos, type EstadoSoat, type FilaSoat } from '@/datos/soatLogica'
 import { primerTelefono, telefonoWhatsapp, textoDias } from '@/datos/vencimientosLogica'
 import { causaAmigable } from '@/lib/errores'
 import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
@@ -96,14 +96,14 @@ export default function SoatVehiculos() {
   const [soloTodoRiesgo, setSoloTodoRiesgo] = useEstadoSesion('soat.todoRiesgo', false)
   const [q, setQ] = useEstadoSesion('soat.q', '')
   const todas = consulta.data
-  const base = useMemo(() => {
-    const t = q.trim().toLowerCase()
-    return (todas ?? []).filter(
-      (f) =>
-        (!soloTodoRiesgo || esTodoRiesgo(f.vehiculo)) &&
-        (!t || f.placa.toLowerCase().includes(t) || (f.vehiculo.nombreCliente ?? '').toLowerCase().includes(t)),
-    )
-  }, [todas, soloTodoRiesgo, q])
+  const base = useMemo(() => filtrarVehiculos(todas ?? [], q, soloTodoRiesgo), [todas, soloTodoRiesgo, q])
+  const hayTodoRiesgo = (todas ?? []).some((f) => esTodoRiesgo(f.vehiculo))
+  const filtrada = !!q.trim() || (soloTodoRiesgo && hayTodoRiesgo)
+  const limpiar = () => {
+    setQ('')
+    setSoloTodoRiesgo(false)
+    setEstado(null)
+  }
   const filas = useMemo(() => base.filter((f) => !estado || f.estado === estado), [base, estado])
   const sesion = useSesion()
   const conRunt = NOVEDADES && esAdmin(sesion?.usuario)
@@ -137,12 +137,24 @@ export default function SoatVehiculos() {
               {cuenta(x.e)} {x.etiqueta}
             </button>
           ))}
-          <Chip activo={soloTodoRiesgo} onClick={() => setSoloTodoRiesgo((x) => !x)}>Solo todo riesgo</Chip>
-          <Input className="ml-auto h-8 w-52" placeholder="Buscar placa o cliente" value={q} onChange={(e) => setQ(e.target.value)} />
+          {hayTodoRiesgo && <Chip activo={soloTodoRiesgo} onClick={() => setSoloTodoRiesgo((x) => !x)}>Solo todo riesgo</Chip>}
+          <div className="relative ml-auto">
+            <Input className="h-8 w-56 pr-8" placeholder="Buscar placa o cliente" value={q} onChange={(e) => setQ(e.target.value)} />
+            {q && (
+              <button type="button" onClick={() => setQ('')} title="Borrar la búsqueda" aria-label="Borrar la búsqueda" className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 text-ink-soft hover:bg-muted hover:text-ink">
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+          {(filtrada || estado !== null) && (
+            <Boton variante="secundario" tamano="sm" onClick={limpiar}>
+              <FilterX /> Ver todos
+            </Boton>
+          )}
         </div>
         {/* Fuera de la lista para que la tanda siga a la vista aunque la lista se filtre o se quede vacía. */}
         {conRunt && todas && (todas.length === 0 || fichas.data) && (
-          <TandaRunt pendientes={pendientesDeRunt(base, porPlaca, new Date())} usadas={usadas.data} />
+          <TandaRunt pendientes={pendientesDeRunt(base, porPlaca, new Date())} usadas={usadas.data} filtrada={filtrada} />
         )}
         {consulta.isError && !consulta.data ? (
           <MensajeError error={causaAmigable(consulta.error, 'No se pudo cargar el cruce de SOAT')} />

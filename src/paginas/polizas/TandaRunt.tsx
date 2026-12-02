@@ -9,7 +9,7 @@ import type { FilaSoat } from '@/datos/soatLogica'
 import { CREDITOS_POR_CONSULTA, ejecutarTanda, type AvanceTanda } from './runtTandaLogica'
 
 /** "Consultar pendientes": avisa cuánto va a gastar, consulta una por una y se puede detener. */
-export default function TandaRunt({ pendientes, usadas }: { pendientes: FilaSoat[]; usadas: number | null | undefined }) {
+export default function TandaRunt({ pendientes, usadas, filtrada }: { pendientes: FilaSoat[]; usadas: number | null | undefined; filtrada?: boolean }) {
   const qc = useQueryClient()
   const [confirmando, setConfirmando] = useState(false)
   const [avance, setAvance] = useState<AvanceTanda | null>(null)
@@ -46,7 +46,7 @@ export default function TandaRunt({ pendientes, usadas }: { pendientes: FilaSoat
         <div className="mr-auto text-[13px]">
           <b>RUNT</b>
           {usadas != null && <span className="text-ink-soft"> · consultas este mes: <b className="num text-ink">{usadas}</b></span>}
-          <span className="text-ink-soft"> · pendientes por consultar: <b className="num text-ink">{n}</b></span>
+          <span className="text-ink-soft"> · pendientes por consultar{filtrada ? ' en esta búsqueda' : ''}: <b className="num text-ink">{n}</b></span>
         </div>
         {corriendo ? (
           <Boton variante="secundario" tamano="sm" onClick={() => { detener.current = true }}>

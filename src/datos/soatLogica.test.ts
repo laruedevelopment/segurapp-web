@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cruzarSoat, esTodoRiesgo, estadoSoat, type VehiculoPoliza } from './soatLogica'
+import { cruzarSoat, esTodoRiesgo, estadoSoat, filtrarVehiculos, type VehiculoPoliza } from './soatLogica'
 
 const v = (id: number, bien: string, vence = '2027-06-01', producto = 'TODO RIESGO'): VehiculoPoliza => ({
   id, clienteId: 1, nombreCliente: 'C', tel: null, bien, ramo: 'LIVIANOS', producto, nombreAseg: null, asesor: null, vence,
@@ -13,6 +13,20 @@ describe('estadoSoat', () => {
     expect(estadoSoat(0)).toBe('porVencer')
     expect(estadoSoat(45)).toBe('porVencer')
     expect(estadoSoat(46)).toBe('vigente')
+  })
+})
+
+describe('filtrarVehiculos', () => {
+  const filas = cruzarSoat([v(1, 'ABC123', '2027-06-01', 'LIVIANOS'), v(2, 'KTL356', '2027-06-01', 'LIVIANOS')], [], hoy)
+  it('busca por placa', () => {
+    expect(filtrarVehiculos(filas, ' ktl ', false).map((f) => f.placa)).toEqual(['KTL356'])
+  })
+  it('"solo todo riesgo" no vacía la lista si ningún producto lo dice', () => {
+    expect(filtrarVehiculos(filas, '', true)).toHaveLength(2)
+  })
+  it('"solo todo riesgo" filtra cuando sí hay', () => {
+    const mixtas = [...filas, ...cruzarSoat([v(3, 'DSR643')], [], hoy)]
+    expect(filtrarVehiculos(mixtas, '', true).map((f) => f.placa)).toEqual(['DSR643'])
   })
 })
 
