@@ -262,6 +262,6 @@ export function crearTablas(hoy: Date): Tablas {
       { clave: 'iva_pct', valor: 19 }, { clave: 'retefuente_pct', valor: 11 }, { clave: 'ica_pct', valor: 9.66 },
     ],
     metas_comerciales: metas, seguimientos_renovacion, seguimientos_renovacion_hist: [], casos_revision, config_empresa,
-    polizas_pendientes: [], ia_aprendizaje_producto: [], ia_aprendizaje_rol_cliente: [], ia_aprendizaje_intermediario_reporte: [], oportunidades_secop: [],
+    vehiculos_runt: [], runt_consultas: [], polizas_pendientes: [], ia_aprendizaje_producto: [], ia_aprendizaje_rol_cliente: [], ia_aprendizaje_intermediario_reporte: [], oportunidades_secop: [],
   }
 }

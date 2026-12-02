@@ -62,7 +62,7 @@ export default function Inicio() {
           color="bg-green-soft text-green"
         />
         <TarjetaVencimientos resumen={vencimientos.data} urgentes={vencimientos.data?.urgentes} />
-        <Acceso a="/polizas/soat" icono={<CarFront />} titulo="SOAT de los vehículos" detalle="Quién no tiene SOAT, a quién se le venció o vence pronto" color="bg-warning-soft text-warning" />
+        <Acceso a="/polizas/soat" icono={<CarFront />} titulo={NOVEDADES ? 'SOAT' : 'SOAT de los vehículos'} detalle="Quién no tiene SOAT, a quién se le venció o vence pronto" color="bg-warning-soft text-warning" />
         {!(NOVEDADES && esAdmin(u)) && (
           <Acceso a="/reportes" icono={<BarChart3 />} titulo="Reportes" detalle="Tablero y exportar a Excel" color="bg-navy-soft text-navy" />
         )}

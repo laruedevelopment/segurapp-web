@@ -1,6 +1,8 @@
 import { db } from '@/lib/supabase'
 import { hoy } from '@/lib/fechas'
 import { NOVEDADES } from '@/lib/novedades'
+import { placasDePoliza } from '@/lib/placa'
+import { listarRunt } from './runt'
 import { cruzarSoat, type FilaSoat, type SoatRegistro, type VehiculoPoliza } from './soatLogica'
 
 export const CLAVE_SOAT = ['soat-todo-riesgo'] as const
@@ -74,6 +76,11 @@ export async function listarSoatVehiculos(): Promise<FilaSoat[]> {
         .range(d, a)
     })
     for (const f of filas) if (f.ffin_poliza) soats.push({ clienteId: f.cliente_id, bien: f.bien_asegurado, vence: f.ffin_poliza })
+  }
+  // Lo que ya se consultó en el RUNT también cuenta como SOAT conocido de esa placa.
+  if (NOVEDADES) {
+    const placas = [...new Set(vehiculos.flatMap((v) => placasDePoliza(v.bien, v.obs)))]
+    for (const r of await listarRunt(placas)) if (r.soat_vence) soats.push({ clienteId: null, bien: r.placa, vence: r.soat_vence })
   }
   return cruzarSoat(vehiculos, soats, h)
 }

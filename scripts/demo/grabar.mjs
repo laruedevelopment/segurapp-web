@@ -256,7 +256,7 @@ const guion = [
       await clic(boton(/urgentes/).first()); await pausa(400)
     } },
   { narr: 'Y para quienes tienen vehículos, el sistema vigila además el SOAT por placa: quién no lo tiene, a quién se le venció, y con un clic prepara el registro del nuevo.',
-    accion: async () => { await ir('Inicio'); await pausa(400); await clic(enlace(/SOAT de los vehículos/).first()); await pagina.waitForLoadState('networkidle').catch(() => {}); await pausa(1500); await mover(enlace(/Registrar SOAT/).first()); await pausa(1200) } },
+    accion: async () => { await ir('Inicio'); await pausa(400); await clic(enlace(/^SOAT/).first()); await pagina.waitForLoadState('networkidle').catch(() => {}); await pausa(1500); await mover(enlace(/Registrar SOAT/).first()); await pausa(1200) } },
   { narr: 'Para la gerencia, el tablero reúne la producción por ramo, aseguradora, producto, asesor o cliente, con filtros de fechas como en una hoja de análisis. Se ve de un vistazo qué ramos pesan más en la agencia.',
     accion: async () => {
       await ir(/^Tablero gerencial/); await pausa(1800)

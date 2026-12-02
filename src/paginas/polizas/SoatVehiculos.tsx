@@ -11,6 +11,10 @@ import { CLAVE_SOAT, listarSoatVehiculos } from '@/datos/soat'
 import { esTodoRiesgo, type EstadoSoat, type FilaSoat } from '@/datos/soatLogica'
 import { primerTelefono, telefonoWhatsapp, textoDias } from '@/datos/vencimientosLogica'
 import { causaAmigable } from '@/lib/errores'
+import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
+import { esAdmin, useSesion } from '@/lib/sesion'
+import { NOVEDADES } from '@/lib/novedades'
+import BotonRunt from './BotonRunt'
 import { aFecha, fmtFecha } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
 
@@ -27,7 +31,7 @@ function urlNuevoSoat(f: FilaSoat) {
   return `/polizas/nueva?${p.toString()}`
 }
 
-function Fila({ f }: { f: FilaSoat }) {
+function Fila({ f, ficha, conRunt }: { f: FilaSoat; ficha: VehiculoRunt | undefined; conRunt: boolean }) {
   const meta = ESTADOS.find((x) => x.e === f.estado)!
   const v = f.vehiculo
   const tel = primerTelefono(v.tel)
@@ -78,6 +82,7 @@ function Fila({ f }: { f: FilaSoat }) {
           )}
         </div>
       </div>
+      {conRunt && <BotonRunt polizaId={v.id} placa={f.placa} ficha={ficha} />}
     </Tarjeta>
   )
 }
@@ -98,12 +103,17 @@ export default function SoatVehiculos() {
     )
   }, [todas, soloTodoRiesgo, q])
   const filas = useMemo(() => base.filter((f) => !estado || f.estado === estado), [base, estado])
+  const sesion = useSesion()
+  const conRunt = NOVEDADES && esAdmin(sesion?.usuario)
+  const fichas = useRunt(conRunt ? (todas ?? []).map((f) => f.placa) : [])
+  const porPlaca = useMemo(() => new Map((fichas.data ?? []).map((r) => [r.placa, r])), [fichas.data])
+  const usadas = useConsultasRuntMes(conRunt)
   const cuenta = (e: EstadoSoat) => base.filter((f) => f.estado === e).length
 
   return (
     <div className="flex h-full flex-col">
       <EncabezadoPagina
-        titulo="SOAT de los vehículos"
+        titulo={NOVEDADES ? 'SOAT' : 'SOAT de los vehículos'}
         subtitulo="Vehículos con póliza vigente (livianos y pesados) y el estado de su SOAT"
         volver="/"
         acciones={
@@ -136,7 +146,12 @@ export default function SoatVehiculos() {
           <Vacio icono={<CheckCircle2 className="text-green" />} titulo="No hay vehículos en esta lista." />
         ) : (
           <>
-            {filas.map((f) => <Fila key={f.placa} f={f} />)}
+            {conRunt && usadas.data != null && (
+              <p className="text-right text-[12.5px] text-ink-soft">
+                Consultas al RUNT este mes: <b className="num text-ink">{usadas.data}</b>
+              </p>
+            )}
+            {filas.map((f) => <Fila key={f.placa} f={f} ficha={porPlaca.get(f.placa)} conRunt={conRunt} />)}
             <p className="text-[12px] text-ink-soft">
               {filas.length} {filas.length === 1 ? 'vehículo' : 'vehículos'}. El SOAT se busca por la placa entre los SOAT del mismo cliente: si se registró a nombre de otra persona, aparecerá como "sin SOAT".
             </p>

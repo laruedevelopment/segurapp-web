@@ -63,7 +63,7 @@ export function AppShell() {
     { a: '/polizas/nueva', texto: 'Nueva póliza', icono: <FilePlus2 />, visible: NOVEDADES },
     { a: '/polizas', texto: 'Pólizas', icono: <ReceiptText />, excluir: ['/polizas/eliminaciones', ...(NOVEDADES ? ['/polizas/nueva', '/polizas/vencimientos', '/polizas/soat', '/polizas/comisiones-revisar'] : [])] },
     { a: '/polizas/vencimientos', texto: 'Vencimientos', icono: <AlarmClock />, visible: NOVEDADES },
-    { a: '/polizas/soat', texto: 'SOAT de los vehículos', icono: <CarFront />, visible: NOVEDADES },
+    { a: '/polizas/soat', texto: 'SOAT', icono: <CarFront />, visible: NOVEDADES },
     { a: '/catalogos', texto: 'Catálogos', icono: <FolderOpen /> },
     // Con las novedades, el administrador tiene un solo tablero; los demás roles siguen con Reportes.
     { a: '/reportes', texto: 'Reportes', icono: <BarChart3 />, visible: !(NOVEDADES && esAdmin(usuario)) },

@@ -122,7 +122,24 @@ const RPC: Record<string, (a: Record<string, unknown>) => unknown> = {
 
 const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-async function funcion(nombre: string): Promise<unknown> {
+async function funcion(nombre: string, cuerpo: string | null = null): Promise<unknown> {
+  if (nombre === 'consultar-runt') {
+    await pausa(1800)
+    const placa = String((JSON.parse(cuerpo ?? '{}') as { placa?: string }).placa ?? 'ABC123')
+    const h = hoy()
+    const vence = iso(new Date(h.getFullYear(), h.getMonth() + 7, h.getDate()))
+    return {
+      guardado: false,
+      registro: {
+        placa, encontrado: true, consultado_en: new Date().toISOString(), soat_vence: vence, soat_aseguradora: 'ASEGURADORA DEMO', soat_numero: '88001234', rtm_vence: vence,
+        datos: {
+          vehiculo: { vehicle_class: 'CAMIONETA', service_type: 'Particular', brand: 'MARCA DEMO', line: 'LINEA 2.0', model_year: '2023', color: 'GRIS', fuel_type: 'GASOLINA', engine_displacement: 1998, vin: 'DEMO0000000000001' },
+          soat: [{ numero: '88001234', aseguradora: 'ASEGURADORA DEMO', inicio: null, vence, estado: 'EMITIDA' }],
+          rtm: [{ vence, centro: 'CDA DEMO', estado: 'APROBADA' }], rc: [], prendas: [{ acreedor: 'BANCO DEMO', fecha: null }], limitaciones: [], tarjeta_operacion: null, blindaje: null,
+        },
+      },
+    }
+  }
   if (nombre === 'extraer-poliza') {
     await pausa(2600)
     const h = hoy()
@@ -204,7 +221,7 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
       if (!u) return json({ error: 'Usuario o contraseña incorrectos.' }, 401)
       return json({ usuario: u, accessToken: 'demo', expiresAt: Math.floor(Date.now() / 1000) + 12 * 3600 })
     }
-    return json(await funcion(m[1]))
+    return json(await funcion(m[1], cuerpoTexto))
   }
 
   // Funciones de la base

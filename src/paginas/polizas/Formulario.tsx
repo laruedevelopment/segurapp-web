@@ -8,6 +8,7 @@
 import { CargaEstimada } from '@/components/ui/progreso'
 import { NOVEDADES } from '@/lib/novedades'
 import HistorialPoliza from './HistorialPoliza'
+import RuntDePoliza from './RuntDePoliza'
 import { ES_PRUEBAS } from '@/lib/supabase'
 import { obtenerOrigenPoliza, marcarOrigenPoliza } from '@/datos/origen'
 import { ORIGEN_MANUAL, etiquetaOrigen, origenDePendiente, origenEnBorrador, type OrigenForm } from './formulario/origen'
@@ -1251,6 +1252,7 @@ function FormularioPoliza({ polizaId, pendienteId, soatDe, soatFin, soatPlaca }:
           {ES_PRUEBAS && esEdicion && polizaId != null && f.nro.trim() && (
             <HistorialPoliza polizaId={polizaId} nro={f.nro} asegId={f.asegId} />
           )}
+          {NOVEDADES && esEdicion && f.bien.trim() && <RuntDePoliza bien={f.bien} />}
           {intento && errores.length > 0 && (
             <button type="button" className="text-[13px] font-semibold text-danger underline-offset-2 hover:underline" onClick={() => irACampo(errores[0].campo)}>
               {errores.length === 1 ? '1 campo por revisar' : `${errores.length} campos por revisar`}
