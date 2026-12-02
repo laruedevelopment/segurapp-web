@@ -45,61 +45,104 @@ function Fila({ f, ficha, conRunt, gestion }: { f: FilaSoat; ficha: VehiculoRunt
   const v = f.vehiculo
   const tel = primerTelefono(v.tel)
   const wa = telefonoWhatsapp(tel)
+  const estadoSoatFila = (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="num rounded-md bg-[#f6d33a] px-2 py-0.5 text-[15px] font-bold tracking-wider text-black">{f.placa}</span>
+      <Etiqueta tono={f.estado === 'vigente' ? 'verde' : f.estado === 'porVencer' ? 'alerta' : 'peligro'}>
+        {f.estado === 'sin' ? 'Sin SOAT registrado' : `SOAT: ${textoDias(f.dias ?? 0)}`}
+      </Etiqueta>
+      {f.soatVence && <span className="text-[13px] text-ink-soft">{fmtFecha(aFecha(f.soatVence))}</span>}
+    </div>
+  )
+  const enlace = (
+    <Link to={`/polizas/${v.id}`} className="font-semibold text-navy underline-offset-2 hover:underline">
+      Póliza #{v.id}
+    </Link>
+  )
+  const seguro = `${[v.nombreAseg, v.ramo, v.producto].filter(Boolean).join(' · ')} · vence ${fmtFecha(aFecha(v.vence))}`
+  const contacto = (
+    <>
+    {tel ? (
+      <a href={`tel:${tel.replace(/[^\d+]/g, '')}`} title={`Llamar a ${tel}`} className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line-strong px-3 text-[13px] font-semibold text-navy hover:bg-muted">
+        <Phone className="size-4" /> {tel}
+      </a>
+    ) : (
+      <span className="inline-flex h-9 items-center px-2 text-[12px] text-ink-soft">Sin teléfono</span>
+    )}
+    {EN_REVISION && (
+      <MensajeCliente
+        cliente={v.nombreCliente}
+        telefono={v.tel}
+        redactar={(r, ahora, t) => mensajeSoat({ cliente: v.nombreCliente, placa: f.placa, vence: f.soatVence, dias: f.dias }, r, ahora, t)}
+      />
+    )}
+    {!EN_REVISION && wa && (
+      <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp" className="inline-flex size-9 items-center justify-center rounded-[10px] border border-line-strong text-green hover:bg-muted">
+        <MessageCircle className="size-4" />
+      </a>
+    )}
+    </>
+  )
+  const registrar = (
+    <>
+      {f.estado !== 'vigente' && !descartado && (
+        <Link
+          to={urlNuevoSoat(f)}
+          className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-navy px-3 text-[13px] font-semibold text-white hover:bg-navy-dark [&_svg]:size-3.5"
+        >
+          <Plus /> Registrar SOAT
+        </Link>
+      )}
+    </>
+  )
+  const runt = conRunt && !descartado && <BotonRunt polizaId={v.id} placa={f.placa} ficha={ficha} />
+  const decidir = conGestion && <GestionRunt f={f} ficha={ficha} gestion={gestion} />
+  // Cuando lo único que hay que decidir es si se descarta, va en el mismo renglón del RUNT.
+  const enUnRenglon = VISTA_AMPLIA && !descartado && !gestion?.documento && ficha?.encontrado !== false
+
   return (
-    <Tarjeta className={cn('border-l-4 p-4', meta.borde)}>
+    <Tarjeta className={cn('border-l-4 p-4', meta.borde, VISTA_AMPLIA && '@container')}>
       <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="num rounded-md bg-[#f6d33a] px-2 py-0.5 text-[15px] font-bold tracking-wider text-black">{f.placa}</span>
-            <Etiqueta tono={f.estado === 'vigente' ? 'verde' : f.estado === 'porVencer' ? 'alerta' : 'peligro'}>
-              {f.estado === 'sin' ? 'Sin SOAT registrado' : `SOAT: ${textoDias(f.dias ?? 0)}`}
-            </Etiqueta>
-            {f.soatVence && <span className="text-[13px] text-ink-soft">{fmtFecha(aFecha(f.soatVence))}</span>}
+        {VISTA_AMPLIA ? (
+          // Con espacio, cada dato tiene su columna; en pantallas angostas se apilan.
+          <div className="grid min-w-0 flex-1 gap-x-5 gap-y-1.5 @4xl:grid-cols-[13rem_minmax(0,1fr)_minmax(0,1.2fr)]">
+            <div>{estadoSoatFila}</div>
+            <div className="min-w-0">
+              <div className="font-semibold">{v.nombreCliente ?? '—'}</div>
+              {v.asesor && <div className="text-[12px] text-ink-soft">Asesor: {v.asesor}</div>}
+            </div>
+            <div className="min-w-0 text-[13px] text-ink-soft">
+              {enlace} · {seguro}
+            </div>
           </div>
-          <div className="mt-1 font-semibold">{v.nombreCliente ?? '—'}</div>
-          <div className="text-[13px] text-ink-soft">
-            <Link to={`/polizas/${v.id}`} className="font-semibold text-navy underline-offset-2 hover:underline">
-              Póliza #{v.id}
-            </Link>
-            {' · '}
-            {[v.nombreAseg, v.ramo, v.producto].filter(Boolean).join(' · ')} · vence {fmtFecha(aFecha(v.vence))}
+        ) : (
+          <div className="min-w-0 flex-1">
+            {estadoSoatFila}
+            <div className="mt-1 font-semibold">{v.nombreCliente ?? '—'}</div>
+            <div className="text-[13px] text-ink-soft">
+              {enlace}
+              {' · '}
+              {seguro}
+            </div>
+            {v.asesor && <div className="text-[12px] text-ink-soft">Asesor: {v.asesor}</div>}
           </div>
-          {v.asesor && <div className="text-[12px] text-ink-soft">Asesor: {v.asesor}</div>}
-        </div>
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex gap-1.5">
-            {tel ? (
-              <a href={`tel:${tel.replace(/[^\d+]/g, '')}`} title={`Llamar a ${tel}`} className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line-strong px-3 text-[13px] font-semibold text-navy hover:bg-muted">
-                <Phone className="size-4" /> {tel}
-              </a>
-            ) : (
-              <span className="inline-flex h-9 items-center px-2 text-[12px] text-ink-soft">Sin teléfono</span>
-            )}
-            {EN_REVISION && (
-              <MensajeCliente
-                cliente={v.nombreCliente}
-                telefono={v.tel}
-                redactar={(r, ahora, t) => mensajeSoat({ cliente: v.nombreCliente, placa: f.placa, vence: f.soatVence, dias: f.dias }, r, ahora, t)}
-              />
-            )}
-            {!EN_REVISION && wa && (
-              <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp" className="inline-flex size-9 items-center justify-center rounded-[10px] border border-line-strong text-green hover:bg-muted">
-                <MessageCircle className="size-4" />
-              </a>
-            )}
-          </div>
-          {f.estado !== 'vigente' && !descartado && (
-            <Link
-              to={urlNuevoSoat(f)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-navy px-3 text-[13px] font-semibold text-white hover:bg-navy-dark [&_svg]:size-3.5"
-            >
-              <Plus /> Registrar SOAT
-            </Link>
-          )}
+        )}
+        <div className={cn('flex flex-col items-end gap-2', VISTA_AMPLIA && '@7xl:w-[29rem] @7xl:flex-row @7xl:items-center @7xl:justify-end')}>
+          <div className="flex gap-1.5">{contacto}</div>
+          {registrar}
         </div>
       </div>
-      {conRunt && !descartado && <BotonRunt polizaId={v.id} placa={f.placa} ficha={ficha} />}
-      {conGestion && <GestionRunt f={f} ficha={ficha} gestion={gestion} />}
+      {enUnRenglon ? (
+        <div className="mt-2 flex flex-wrap items-start border-t border-line pt-2 [&>*>div]:mt-0 [&>*>div]:border-t-0 [&>*>div]:pt-0">
+          {decidir && <div className="pr-4">{decidir}</div>}
+          <div className="min-w-0 flex-1">{runt}</div>
+        </div>
+      ) : (
+        <>
+          {runt}
+          {decidir}
+        </>
+      )}
     </Tarjeta>
   )
 }
@@ -207,11 +250,7 @@ export default function SoatVehiculos() {
           <Vacio icono={<CheckCircle2 className="text-green" />} titulo="No hay vehículos en esta lista." />
         ) : (
           <>
-            <div className={VISTA_AMPLIA ? '@container' : 'contents'}>
-              <div className={VISTA_AMPLIA ? 'grid items-start gap-3 @7xl:grid-cols-2' : 'contents'}>
-                {filas.map((f) => <Fila key={f.placa} f={f} ficha={porPlaca.get(f.placa)} conRunt={conRunt} gestion={gestionDe(f)} />)}
-              </div>
-            </div>
+            {filas.map((f) => <Fila key={f.placa} f={f} ficha={porPlaca.get(f.placa)} conRunt={conRunt} gestion={gestionDe(f)} />)}
             <p className="text-[12px] text-ink-soft">
               {filas.length} {filas.length === 1 ? 'vehículo' : 'vehículos'}. El SOAT se busca por la placa entre los SOAT del mismo cliente: si se registró a nombre de otra persona, aparecerá como "sin SOAT".
             </p>
