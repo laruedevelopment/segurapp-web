@@ -13,7 +13,7 @@ import { primerTelefono, telefonoWhatsapp, textoDias } from '@/datos/vencimiento
 import { causaAmigable } from '@/lib/errores'
 import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
 import { esAdmin, useSesion } from '@/lib/sesion'
-import { EN_REVISION, EXCEL_SOAT, NOVEDADES, SOAT_TODAS, VISTA_AMPLIA } from '@/lib/novedades'
+import { EN_REVISION, EXCEL_SOAT, NOVEDADES, RESULTADO_RUNT, SOAT_TODAS, VISTA_AMPLIA } from '@/lib/novedades'
 import { CasillaTactil } from '@/components/ui/campos'
 import { toast } from 'sonner'
 import { aLineaSoat } from './soatLineas'
@@ -22,6 +22,8 @@ import { mensajeSoat } from '@/datos/mensajeLogica'
 import { useGestionRunt } from '@/datos/runtGestion'
 import { gestionDeFilas, noEncontrados, separarDescartados, type GestionRunt as Gestion } from '@/datos/runtGestionLogica'
 import GestionRunt from './GestionRunt'
+import ResultadoRunt from './ResultadoRunt'
+import { Fragment } from 'react'
 import BotonRunt from './BotonRunt'
 import TandaRunt from './TandaRunt'
 import { pendientesDeRunt } from './runtTandaLogica'
@@ -152,6 +154,11 @@ function Fila({ f, ficha, conRunt, gestion, marcada, onMarcar }: { f: FilaSoat; 
   )
 }
 
+/** Sin la ventana de resultado: la ficha se abre en la misma tarjeta. */
+function SinVentana({ children }: Parameters<typeof ResultadoRunt>[0]) {
+  return <Fragment>{children}</Fragment>
+}
+
 /** Vehículos asegurados con nosotros y el estado de su SOAT: quién no tiene, a quién se le venció o vence pronto. */
 export default function SoatVehiculos() {
   const consulta = useQuery({ queryKey: CLAVE_SOAT, queryFn: listarSoatVehiculos, refetchOnMount: 'always' })
@@ -212,7 +219,19 @@ export default function SoatVehiculos() {
   }
   const cuenta = (e: EstadoSoat) => base.filter((f) => f.estado === e).length
 
+  const Resultado = RESULTADO_RUNT ? ResultadoRunt : SinVentana
+
   return (
+    <Resultado
+      filaDe={(placa) => (todas ?? []).find((f) => f.placa === placa)}
+      urlRegistrar={urlNuevoSoat}
+      verEnLista={(placa) => {
+        setQ(placa)
+        setEstado(null)
+        setVista(null)
+        setSoloTodoRiesgo(false)
+      }}
+    >
     <div className="flex h-full flex-col">
       <EncabezadoPagina
         titulo={NOVEDADES ? 'SOAT' : 'SOAT de los vehículos'}
@@ -304,5 +323,6 @@ export default function SoatVehiculos() {
         )}
       </Contenido>
     </div>
+    </Resultado>
   )
 }

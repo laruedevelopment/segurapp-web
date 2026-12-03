@@ -12,6 +12,7 @@ import { MOTIVOS, type GestionRunt as Gestion, type Motivo } from '@/datos/runtG
 import { CLAVE_SOAT } from '@/datos/soat'
 import type { FilaSoat } from '@/datos/soatLogica'
 import { causaAmigable } from '@/lib/errores'
+import { useMostrarResultadoRunt } from './resultadoRuntContexto'
 import { TEXTOS_RUNT } from '@/lib/novedades'
 import { aFecha, fmtFecha } from '@/lib/fechas'
 import { useSesion } from '@/lib/sesion'
@@ -22,6 +23,7 @@ const OPCIONES_MOTIVO = (Object.keys(MOTIVOS) as Motivo[]).map((m) => ({ valor: 
 /** Qué hacer con un vehículo: consultarlo con el documento de otro propietario, descartarlo o restaurarlo. */
 export default function GestionRunt({ f, ficha, gestion }: { f: FilaSoat; ficha: VehiculoRunt | undefined; gestion: Gestion | undefined }) {
   const qc = useQueryClient()
+  const mostrar = useMostrarResultadoRunt()
   const usuarioId = useSesion()?.usuario.id
   const [abierto, setAbierto] = useState<'propietario' | 'descartar' | null>(null)
   const [tipo, setTipo] = useState('CC')
@@ -36,10 +38,11 @@ export default function GestionRunt({ f, ficha, gestion }: { f: FilaSoat; ficha:
   }
   const consulta = useMutation({
     mutationFn: () => consultarRunt(f.vehiculo.id, f.placa, { tipo, numero: numero.trim() }),
-    onSuccess: ({ registro }) => {
+    onSuccess: ({ registro, guardado }) => {
       if (registro.encontrado) {
         toast.success('Encontrado con ese documento. Quedó guardado para las próximas consultas.')
         setAbierto(null)
+        mostrar?.({ placa: f.placa, registro, guardado })
       } else toast.warning('El RUNT tampoco lo encontró con ese documento.')
       refrescar()
     },

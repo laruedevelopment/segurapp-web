@@ -8,21 +8,26 @@ import { CargaEstimada } from '@/components/ui/progreso'
 import { CLAVE_RUNT, consultarRunt, type VehiculoRunt } from '@/datos/runt'
 import { CLAVE_SOAT } from '@/datos/soat'
 import { causaAmigable } from '@/lib/errores'
+import { useMostrarResultadoRunt } from './resultadoRuntContexto'
 import { TEXTOS_RUNT } from '@/lib/novedades'
 import { aFecha, fmtFecha } from '@/lib/fechas'
 
 /** Consultar un vehículo en el RUNT (pide confirmación: gasta cupo) y ver su ficha. Solo administrador. */
 export default function BotonRunt({ polizaId, placa, ficha }: { polizaId: number; placa: string; ficha: VehiculoRunt | undefined }) {
   const qc = useQueryClient()
+  const mostrar = useMostrarResultadoRunt()
   const [confirmando, setConfirmando] = useState(false)
   const [abierta, setAbierta] = useState(false)
   const consulta = useMutation({
     mutationFn: () => consultarRunt(polizaId, placa),
     onSuccess: ({ registro, guardado }) => {
-      setAbierta(true)
-      if (guardado) toast.info('Ya estaba consultado hace poco: no se gastó cupo.')
-      else if (registro.encontrado) toast.success('Vehículo consultado en el RUNT.')
-      else toast.warning('El RUNT no encontró el vehículo con el documento de este cliente.')
+      if (mostrar) mostrar({ placa, registro, guardado })
+      else {
+        setAbierta(true)
+        if (guardado) toast.info('Ya estaba consultado hace poco: no se gastó cupo.')
+        else if (registro.encontrado) toast.success('Vehículo consultado en el RUNT.')
+        else toast.warning('El RUNT no encontró el vehículo con el documento de este cliente.')
+      }
       void qc.invalidateQueries({ queryKey: CLAVE_RUNT })
       void qc.invalidateQueries({ queryKey: CLAVE_SOAT })
     },
