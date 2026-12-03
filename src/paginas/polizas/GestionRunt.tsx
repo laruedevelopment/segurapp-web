@@ -12,6 +12,7 @@ import { MOTIVOS, type GestionRunt as Gestion, type Motivo } from '@/datos/runtG
 import { CLAVE_SOAT } from '@/datos/soat'
 import type { FilaSoat } from '@/datos/soatLogica'
 import { causaAmigable } from '@/lib/errores'
+import { TEXTOS_RUNT } from '@/lib/novedades'
 import { aFecha, fmtFecha } from '@/lib/fechas'
 import { useSesion } from '@/lib/sesion'
 
@@ -94,7 +95,7 @@ export default function GestionRunt({ f, ficha, gestion }: { f: FilaSoat; ficha:
               <UserRoundSearch /> Es de otro propietario
             </Boton>
             <Link to={`/polizas/${f.vehiculo.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-[10px] px-2 text-[13px] font-semibold text-navy hover:bg-muted [&_svg]:size-3.5">
-              <Pencil /> Corregir registro
+              <Pencil /> {TEXTOS_RUNT ? 'Corregir registro' : 'Corregir póliza'}
             </Link>
           </>
         )}

@@ -8,6 +8,7 @@ import { CargaEstimada } from '@/components/ui/progreso'
 import { CLAVE_RUNT, consultarRunt, type VehiculoRunt } from '@/datos/runt'
 import { CLAVE_SOAT } from '@/datos/soat'
 import { causaAmigable } from '@/lib/errores'
+import { TEXTOS_RUNT } from '@/lib/novedades'
 import { aFecha, fmtFecha } from '@/lib/fechas'
 
 /** Consultar un vehículo en el RUNT (pide confirmación: gasta cupo) y ver su ficha. Solo administrador. */
@@ -51,7 +52,7 @@ export default function BotonRunt({ polizaId, placa, ficha }: { polizaId: number
         ) : (
           <Boton variante="secundario" tamano="sm" onClick={() => setConfirmando(true)}>
             <Search />
-            {resultado ? 'Consultar RUNT de nuevo' : 'Consultar RUNT'}
+            {resultado ? (TEXTOS_RUNT ? 'Consultar RUNT de nuevo' : 'Consultar de nuevo') : 'Consultar RUNT'}
           </Boton>
         )}
       </div>

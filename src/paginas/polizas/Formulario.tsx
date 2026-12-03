@@ -6,7 +6,8 @@
 // ./formulario/logica.ts y ./formulario/extraccion.ts, con sus pruebas.
 
 import { CargaEstimada } from '@/components/ui/progreso'
-import { NOVEDADES } from '@/lib/novedades'
+import { NOVEDADES, RUNT_AL_GUARDAR } from '@/lib/novedades'
+import { consultarRuntAlGuardar } from '@/datos/runtAutomatico'
 import HistorialPoliza from './HistorialPoliza'
 import RuntDePoliza from './RuntDePoliza'
 import { ES_PRUEBAS } from '@/lib/supabase'
@@ -497,6 +498,8 @@ function FormularioPoliza({ polizaId, pendienteId, soatDe, soatFin, soatPlaca }:
       } else {
         idReal = await crearPoliza(mapa)
         if (ES_PRUEBAS) marcarOrigenPoliza(idReal, origenRef.current).catch(() => {})
+        // En segundo plano: no demora el guardado ni lo daña si el RUNT falla.
+        if (RUNT_AL_GUARDAR) void consultarRuntAlGuardar(qc, idReal, { ramo: ramo?.nombre_ramo, producto: producto?.nombre_prod, bien: actual.bien, obs: actual.obs })
       }
 
       // Aprendizaje de la IA: solo con la póliza ya guardada.
