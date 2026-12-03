@@ -1,6 +1,6 @@
 import { FiltroRamos, useMarcasRamo } from '@/components/FiltroRamos'
 import { filtrarPorRamo, ramosDe } from '@/datos/ramosVencimientosLogica'
-import { EN_REVISION, NOVEDADES, RTM_EN_VENCIMIENTOS, SOAT_RTM, VISTA_AMPLIA } from '@/lib/novedades'
+import { EN_REVISION, NOVEDADES, DESCARTAR_TODOS, RTM_EN_VENCIMIENTOS, SOAT_RTM, VISTA_AMPLIA } from '@/lib/novedades'
 import MensajeCliente from '@/components/MensajeCliente'
 import { admiteMensaje, mensajeRtm, mensajeSeguro } from '@/datos/mensajeLogica'
 import { useEstadoSesion } from '@/lib/estadoSesion'
@@ -37,6 +37,8 @@ import { esRegistroSoat, textoRtm } from '@/datos/soatRtmLogica'
 import { claveVencimiento, filasRtm, juntarPorFecha } from '@/datos/rtmVencimientosLogica'
 import { CLAVE_SOAT, listarSoatVehiculos } from '@/datos/soat'
 import { useGestionRunt } from '@/datos/runtGestion'
+import { estaDescartado, sePuedeDescartar } from '@/datos/descarteLogica'
+import DescarteRecordatorio from './DescarteRecordatorio'
 import { separarDescartados } from '@/datos/runtGestionLogica'
 import { placasDePoliza } from '@/lib/placa'
 import { aFecha, diasEntre, fmtFecha, hoy } from '@/lib/fechas'
@@ -95,6 +97,7 @@ function Fila({ v, marcada, onMarcar, rtmVence }: { v: Vencimiento; marcada: boo
       <span className="text-[13px] text-ink-soft">{fmtFecha(aFecha(v.vence))}</span>
       {v.anexos > 0 && <Etiqueta tono="navy">+{v.anexos} {v.anexos === 1 ? 'anexo' : 'anexos'}</Etiqueta>}
       {!!v.repetidas && <Etiqueta tono="navy">registrado {v.repetidas + 1} veces</Etiqueta>}
+      {DESCARTAR_TODOS && estaDescartado(v) && <Etiqueta tono="peligro">Descartado</Etiqueta>}
       {v.rtm ? (
         <Etiqueta tono="navy">RTM</Etiqueta>
       ) : (
@@ -216,7 +219,10 @@ function Fila({ v, marcada, onMarcar, rtmVence }: { v: Vencimiento; marcada: boo
 
         <div className={cn('flex flex-col items-end gap-2', VISTA_AMPLIA && '@7xl:w-[34rem] @7xl:flex-row @7xl:items-center @7xl:justify-end')}>
           <div className="flex gap-1.5">{contacto}</div>
-          <div className="flex items-center gap-1.5">{seguimiento}</div>
+          <div className="flex items-center gap-1.5">
+            {seguimiento}
+            {DESCARTAR_TODOS && (sePuedeDescartar(v) || estaDescartado(v)) && <DescarteRecordatorio v={v} />}
+          </div>
         </div>
       </div>
 

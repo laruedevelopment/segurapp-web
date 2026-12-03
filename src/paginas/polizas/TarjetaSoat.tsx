@@ -6,7 +6,7 @@ import { contarPorEstado, type EstadoSoat } from '@/datos/soatLogica'
 import { useGestionRunt } from '@/datos/runtGestion'
 import { separarDescartados } from '@/datos/runtGestionLogica'
 import { guardarSesion } from '@/lib/estadoSesion'
-import { SOAT_RTM } from '@/lib/novedades'
+import { DESCARTAR_TODOS, SOAT_RTM } from '@/lib/novedades'
 import { esAdmin, useSesion } from '@/lib/sesion'
 import { cn } from '@/lib/utils'
 
@@ -30,7 +30,7 @@ export default function TarjetaSoat() {
   const admin = esAdmin(useSesion()?.usuario)
   const consulta = useQuery({ queryKey: CLAVE_SOAT, queryFn: listarSoatVehiculos, staleTime: 5 * 60_000 })
   // Los descartados no cuentan, igual que en la pantalla de SOAT.
-  const gestiones = useGestionRunt(admin ? (consulta.data ?? []).map((f) => f.placa) : [])
+  const gestiones = useGestionRunt(admin || DESCARTAR_TODOS ? (consulta.data ?? []).map((f) => f.placa) : [])
   const n = consulta.data && contarPorEstado(separarDescartados(consulta.data, gestiones.data ?? []).activas)
   const total = n ? PASTILLAS.reduce((s, p) => s + n[p.e], 0) : 0
   const porAtender = n ? n.sin + n.vencido + n.porVencer : 0

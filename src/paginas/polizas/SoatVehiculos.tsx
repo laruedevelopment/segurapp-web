@@ -14,7 +14,7 @@ import { textoRtm } from '@/datos/soatRtmLogica'
 import { causaAmigable } from '@/lib/errores'
 import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
 import { esAdmin, useSesion } from '@/lib/sesion'
-import { EN_REVISION, EXCEL_SOAT, NOVEDADES, RESULTADO_RUNT, SOAT_REPETIDOS, SOAT_RTM, SOAT_TODAS, VISTA_AMPLIA } from '@/lib/novedades'
+import { DESCARTAR_TODOS, EN_REVISION, EXCEL_SOAT, NOVEDADES, RESULTADO_RUNT, SOAT_REPETIDOS, SOAT_RTM, SOAT_TODAS, VISTA_AMPLIA } from '@/lib/novedades'
 import { CasillaTactil } from '@/components/ui/campos'
 import { toast } from 'sonner'
 import { aLineaSoat } from './soatLineas'
@@ -44,9 +44,9 @@ function urlNuevoSoat(f: FilaSoat) {
   return `/polizas/nueva?${p.toString()}`
 }
 
-function Fila({ f, ficha, conRunt, gestion, marcada, onMarcar }: { f: FilaSoat; ficha: VehiculoRunt | undefined; conRunt: boolean; gestion: Gestion | undefined; marcada?: boolean; onMarcar?: () => void }) {
+function Fila({ f, ficha, conRunt, puedeDecidir, gestion, marcada, onMarcar }: { f: FilaSoat; ficha: VehiculoRunt | undefined; conRunt: boolean; puedeDecidir: boolean; gestion: Gestion | undefined; marcada?: boolean; onMarcar?: () => void }) {
   const descartado = !!gestion?.descartado
-  const conGestion = EN_REVISION && conRunt && (descartado || !!gestion?.documento || ficha?.encontrado === false || f.estado === 'sin' || f.estado === 'vencido')
+  const conGestion = puedeDecidir && (DESCARTAR_TODOS || descartado || !!gestion?.documento || ficha?.encontrado === false || f.estado === 'sin' || f.estado === 'vencido')
   const meta = ESTADOS.find((x) => x.e === f.estadoProximo)!
   const v = f.vehiculo
   const tel = primerTelefono(v.tel)
@@ -116,7 +116,7 @@ function Fila({ f, ficha, conRunt, gestion, marcada, onMarcar }: { f: FilaSoat; 
     </>
   )
   const runt = conRunt && !descartado && <BotonRunt polizaId={v.id} placa={f.placa} ficha={ficha} />
-  const decidir = conGestion && <GestionRunt f={f} ficha={ficha} gestion={gestion} />
+  const decidir = conGestion && <GestionRunt f={f} ficha={ficha} gestion={gestion} puedeConsultar={conRunt} />
   // Cuando lo único que hay que decidir es si se descarta, va en el mismo renglón del RUNT.
   const enUnRenglon = VISTA_AMPLIA && !descartado && !gestion?.documento && ficha?.encontrado !== false
 
@@ -182,8 +182,9 @@ export default function SoatVehiculos() {
   const todas = consulta.data
   const sesion = useSesion()
   const conRunt = NOVEDADES && esAdmin(sesion?.usuario)
-  const conGestion = EN_REVISION && conRunt
-  const placas = conRunt ? (todas ?? []).map((f) => f.placa) : []
+  // Descartar y ver las listas aparte puede cualquier usuario; consultar el RUNT, solo el administrador.
+  const conGestion = EN_REVISION && (DESCARTAR_TODOS ? !!sesion : conRunt)
+  const placas = conRunt || conGestion ? (todas ?? []).map((f) => f.placa) : []
   const fichas = useRunt(placas)
   const porPlaca = useMemo(() => new Map((fichas.data ?? []).map((r) => [r.placa, r])), [fichas.data])
   const gestiones = useGestionRunt(conGestion ? placas : [])
@@ -336,7 +337,7 @@ export default function SoatVehiculos() {
                 </Boton>
               </div>
             )}
-            {filas.map((f) => <Fila key={f.placa} f={f} ficha={porPlaca.get(f.placa)} conRunt={conRunt} gestion={gestionDe(f)} marcada={marcadas.has(f.placa)} onMarcar={EXCEL_SOAT ? () => alternar(f.placa) : undefined} />)}
+            {filas.map((f) => <Fila key={f.placa} f={f} ficha={porPlaca.get(f.placa)} conRunt={conRunt} puedeDecidir={conGestion} gestion={gestionDe(f)} marcada={marcadas.has(f.placa)} onMarcar={EXCEL_SOAT ? () => alternar(f.placa) : undefined} />)}
             <p className="text-[12px] text-ink-soft">
               {filas.length} {filas.length === 1 ? 'vehículo' : 'vehículos'}. El SOAT se busca por la placa entre los SOAT del mismo cliente: si se registró a nombre de otra persona, aparecerá como "sin SOAT".
             </p>

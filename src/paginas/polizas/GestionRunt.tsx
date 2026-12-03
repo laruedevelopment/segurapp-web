@@ -10,6 +10,7 @@ import { CLAVE_RUNT, consultarRunt, type VehiculoRunt } from '@/datos/runt'
 import { marcarDescarte } from '@/datos/runtGestion'
 import { MOTIVOS, type GestionRunt as Gestion, type Motivo } from '@/datos/runtGestionLogica'
 import { CLAVE_SOAT } from '@/datos/soat'
+import { CLAVE_VENCIMIENTOS } from '@/datos/vencimientos'
 import type { FilaSoat } from '@/datos/soatLogica'
 import { causaAmigable } from '@/lib/errores'
 import { useMostrarResultadoRunt } from './resultadoRuntContexto'
@@ -21,7 +22,7 @@ const TIPOS = ['CC', 'NIT', 'CE', 'PPT', 'PA', 'TI'].map((t) => ({ valor: t, eti
 const OPCIONES_MOTIVO = (Object.keys(MOTIVOS) as Motivo[]).map((m) => ({ valor: m, etiqueta: MOTIVOS[m] }))
 
 /** Qué hacer con un vehículo: consultarlo con el documento de otro propietario, descartarlo o restaurarlo. */
-export default function GestionRunt({ f, ficha, gestion }: { f: FilaSoat; ficha: VehiculoRunt | undefined; gestion: Gestion | undefined }) {
+export default function GestionRunt({ f, ficha, gestion, puedeConsultar = true }: { f: FilaSoat; ficha: VehiculoRunt | undefined; gestion: Gestion | undefined; puedeConsultar?: boolean }) {
   const qc = useQueryClient()
   const mostrar = useMostrarResultadoRunt()
   const usuarioId = useSesion()?.usuario.id
@@ -35,6 +36,7 @@ export default function GestionRunt({ f, ficha, gestion }: { f: FilaSoat; ficha:
   const refrescar = () => {
     void qc.invalidateQueries({ queryKey: CLAVE_RUNT })
     void qc.invalidateQueries({ queryKey: CLAVE_SOAT })
+    void qc.invalidateQueries({ queryKey: CLAVE_VENCIMIENTOS })
   }
   const consulta = useMutation({
     mutationFn: () => consultarRunt(f.vehiculo.id, f.placa, { tipo, numero: numero.trim() }),
@@ -94,9 +96,11 @@ export default function GestionRunt({ f, ficha, gestion }: { f: FilaSoat; ficha:
       <div className="flex flex-wrap items-center gap-2">
         {noEsta && (
           <>
-            <Boton variante="secundario" tamano="sm" aria-expanded={abierto === 'propietario'} onClick={() => setAbierto((a) => (a === 'propietario' ? null : 'propietario'))}>
-              <UserRoundSearch /> Es de otro propietario
-            </Boton>
+            {puedeConsultar && (
+              <Boton variante="secundario" tamano="sm" aria-expanded={abierto === 'propietario'} onClick={() => setAbierto((a) => (a === 'propietario' ? null : 'propietario'))}>
+                <UserRoundSearch /> Es de otro propietario
+              </Boton>
+            )}
             <Link to={`/polizas/${f.vehiculo.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-[10px] px-2 text-[13px] font-semibold text-navy hover:bg-muted [&_svg]:size-3.5">
               <Pencil /> {TEXTOS_RUNT ? 'Corregir registro' : 'Corregir póliza'}
             </Link>
@@ -106,7 +110,7 @@ export default function GestionRunt({ f, ficha, gestion }: { f: FilaSoat; ficha:
           <Ban /> Descartar
         </Boton>
       </div>
-      {abierto === 'propietario' && noEsta && (
+      {abierto === 'propietario' && noEsta && puedeConsultar && (
         <form
           className="flex flex-wrap items-center gap-2"
           onSubmit={(e) => {

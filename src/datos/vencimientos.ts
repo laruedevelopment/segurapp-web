@@ -1,3 +1,6 @@
+import { aplicarDescartes, placasDeDescarte, sePuedeDescartar } from './descarteLogica'
+import { listarGestion } from './runtGestion'
+import { DESCARTAR_TODOS } from '@/lib/novedades'
 import { quitarRepetidos } from './recordatoriosLogica'
 import { filtrarPorRamo, type MarcasRamo } from './ramosVencimientosLogica'
 import { leerSesion } from '@/lib/estadoSesion'
@@ -23,6 +26,8 @@ export interface Vencimiento {
   bien: string | null
   /** Anexos de la misma vigencia que se agrupan en esta fila (0 si no tiene). */
   anexos: number
+  /** La placa de este recordatorio se descartó. */
+  descartado?: boolean
   /** Es una revisión técnico-mecánica (no un registro de Pólizas). */
   rtm?: boolean
   /** Cuántas veces más está registrado el mismo SOAT o recordatorio. */
@@ -151,7 +156,7 @@ export async function listarVencimientos(rango?: RangoFechas): Promise<Vencimien
       )
     : colapsadas.map((fila) => ({ fila, repetidas: 0 }))
 
-  return unicas.map(({ fila: c, repetidas }) => {
+  const resultado: Vencimiento[] = unicas.map(({ fila: c, repetidas }) => {
     const p = porId.get(c.id)!
     const s = segPor.get(p.id)
     const fin = aFecha(p.ffin_poliza)
@@ -182,6 +187,10 @@ export async function listarVencimientos(rango?: RangoFechas): Promise<Vencimien
       actualizado: s?.factualizado ?? null,
     }
   })
+  if (!DESCARTAR_TODOS) return resultado
+  // Los recordatorios de placas descartadas (aquí o en SOAT/RTM) no quedan por atender.
+  const placas = [...new Set(resultado.flatMap((v) => (sePuedeDescartar(v) ? placasDeDescarte(v) : [])))]
+  return placas.length ? aplicarDescartes(resultado, await listarGestion(placas)) : resultado
 }
 
 export async function guardarSeguimiento(polizaId: number, estado: EstadoSeguimiento, nota: string | null, proximo: string | null) {
