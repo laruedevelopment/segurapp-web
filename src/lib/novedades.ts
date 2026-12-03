@@ -1,3 +1,5 @@
+import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
+
 /**
  * Cambios de diciembre 2026: menú unificado en el Tablero, búsquedas que se conservan,
  * recordatorios de SOAT sin repetir, Excel e impresión de vencimientos y consulta del RUNT.
@@ -28,3 +30,9 @@ export const RUNT_AL_GUARDAR: boolean = true
 
 /** Publicado: textos 'Consultar RUNT de nuevo' y 'Corregir registro'. */
 export const TEXTOS_RUNT: boolean = true
+
+/**
+ * En revisión: la pantalla de SOAT lista todas las placas: también las que solo tienen registrado el
+ * SOAT y las de pólizas de vehículo en otros ramos.
+ */
+export const SOAT_TODAS: boolean = ES_AMBIENTE_PRUEBAS

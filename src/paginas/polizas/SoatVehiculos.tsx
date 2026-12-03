@@ -13,7 +13,7 @@ import { primerTelefono, telefonoWhatsapp, textoDias } from '@/datos/vencimiento
 import { causaAmigable } from '@/lib/errores'
 import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
 import { esAdmin, useSesion } from '@/lib/sesion'
-import { EN_REVISION, EXCEL_SOAT, NOVEDADES, VISTA_AMPLIA } from '@/lib/novedades'
+import { EN_REVISION, EXCEL_SOAT, NOVEDADES, SOAT_TODAS, VISTA_AMPLIA } from '@/lib/novedades'
 import { CasillaTactil } from '@/components/ui/campos'
 import { toast } from 'sonner'
 import { aLineaSoat } from './soatLineas'
@@ -54,6 +54,7 @@ function Fila({ f, ficha, conRunt, gestion, marcada, onMarcar }: { f: FilaSoat; 
       <Etiqueta tono={f.estado === 'vigente' ? 'verde' : f.estado === 'porVencer' ? 'alerta' : 'peligro'}>
         {f.estado === 'sin' ? 'Sin SOAT registrado' : `SOAT: ${textoDias(f.dias ?? 0)}`}
       </Etiqueta>
+      {f.vehiculo.soloSoat && <Etiqueta tono="navy">Solo SOAT</Etiqueta>}
       {f.soatVence && <span className="text-[13px] text-ink-soft">{fmtFecha(aFecha(f.soatVence))}</span>}
     </div>
   )
@@ -215,7 +216,7 @@ export default function SoatVehiculos() {
     <div className="flex h-full flex-col">
       <EncabezadoPagina
         titulo={NOVEDADES ? 'SOAT' : 'SOAT de los vehículos'}
-        subtitulo="Vehículos con póliza vigente (livianos y pesados) y el estado de su SOAT"
+        subtitulo={SOAT_TODAS ? 'Todas las placas aseguradas o con SOAT registrado, y el estado de su SOAT' : 'Vehículos con póliza vigente (livianos y pesados) y el estado de su SOAT'}
         volver="/"
         acciones={
           <Boton variante="fantasma" tamano="icono" title="Recargar" onClick={() => void consulta.refetch()} disabled={consulta.isFetching}>

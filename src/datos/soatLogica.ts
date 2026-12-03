@@ -20,12 +20,22 @@ export interface VehiculoPoliza {
   nombreAseg: string | null
   asesor: string | null
   vence: string
+  /** La placa solo tiene registrado el SOAT: no hay otra póliza vigente de ese vehículo. */
+  soloSoat?: boolean
 }
 
 export interface SoatRegistro {
   clienteId: number | null
   bien: string | null
+  /** Solo se miran si el bien no trae placas (SOAT de colectivas). */
+  obs?: string | null
   vence: string
+}
+
+/** Las placas de un SOAT: las del bien y, si ahí no hay ninguna, las de las observaciones. */
+export function placasDeSoat(bien: string | null, obs?: string | null): string[] {
+  const delBien = extraerPlacas(bien)
+  return delBien.length ? delBien : extraerPlacas(obs)
 }
 
 export interface FilaSoat {
@@ -76,11 +86,14 @@ export function estadoSoat(dias: number | null): EstadoSoat {
   return dias <= DIAS_SOAT_POR_VENCER ? 'porVencer' : 'vigente'
 }
 
-/** Una fila por placa (las pólizas sin placa se ignoran). */
-export function cruzarSoat(vehiculos: VehiculoPoliza[], soats: SoatRegistro[], hoy: Date): FilaSoat[] {
+/**
+ * Una fila por placa (las pólizas sin placa se ignoran). [soloSoat] son registros de SOAT: aportan
+ * las placas que no tienen otra póliza de vehículo.
+ */
+export function cruzarSoat(vehiculos: VehiculoPoliza[], soats: SoatRegistro[], hoy: Date, soloSoat: VehiculoPoliza[] = []): FilaSoat[] {
   const ultimoSoat = new Map<string, string>()
   for (const s of soats) {
-    for (const placa of extraerPlacas(s.bien)) {
+    for (const placa of placasDeSoat(s.bien, s.obs)) {
       const m = ultimoSoat.get(placa)
       if (!m || s.vence > m) ultimoSoat.set(placa, s.vence)
     }
@@ -91,6 +104,14 @@ export function cruzarSoat(vehiculos: VehiculoPoliza[], soats: SoatRegistro[], h
     for (const placa of placasDePoliza(v.bien, v.obs)) {
       const m = porPlaca.get(placa)
       if (!m || v.vence > m.vence) porPlaca.set(placa, v)
+    }
+  }
+  const conPoliza = new Set(porPlaca.keys())
+  for (const v of soloSoat) {
+    for (const placa of placasDeSoat(v.bien, v.obs)) {
+      if (conPoliza.has(placa)) continue
+      const m = porPlaca.get(placa)
+      if (!m || v.vence > m.vence) porPlaca.set(placa, { ...v, soloSoat: true })
     }
   }
   const filas: FilaSoat[] = []

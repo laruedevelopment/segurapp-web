@@ -16,6 +16,26 @@ describe('estadoSoat', () => {
   })
 })
 
+describe('placas que solo tienen registrado el SOAT', () => {
+  const soat = (id: number, bien: string, vence: string, obs = '') => ({ ...v(id, bien, vence, 'REC SOAT'), ramo: 'SOAT', obs })
+  const registros = [soat(10, 'PIP319', '2026-11-11'), soat(11, 'IRQ698', '2026-11-12'), soat(12, 'ABC123', '2027-09-01')]
+  const filas = cruzarSoat([v(1, 'ABC123')], registros, hoy, registros)
+  it('salen en la lista con el estado de su SOAT', () => {
+    expect(filas.map((f) => [f.placa, f.estado, !!f.vehiculo.soloSoat])).toEqual([
+      ['PIP319', 'vencido', true],
+      ['IRQ698', 'vencido', true],
+      ['ABC123', 'vigente', false],
+    ])
+  })
+  it('si la placa tiene póliza de vehículo, manda la póliza', () => {
+    expect(filas.find((f) => f.placa === 'ABC123')?.vehiculo.id).toBe(1)
+  })
+  it('un SOAT de colectiva toma las placas de las observaciones', () => {
+    const c = soat(20, 'COLECTIVA', '2026-12-10', 'KSW194 - KTK168')
+    expect(cruzarSoat([], [c], hoy, [c]).map((f) => f.placa)).toEqual(['KSW194', 'KTK168'])
+  })
+})
+
 describe('contarPorEstado', () => {
   it('cuenta cada estado y deja en cero los que no hay', () => {
     const filas = cruzarSoat([v(1, 'ABC123'), v(2, 'KTL356'), v(3, 'DSR643')], [{ clienteId: 1, bien: 'ABC123', vence: '2027-08-01' }], hoy)
