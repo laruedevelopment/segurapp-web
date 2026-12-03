@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import type { Vencimiento } from '@/datos/vencimientos'
+import { claveVencimiento } from '@/datos/rtmVencimientosLogica'
 import { textoDias } from '@/datos/vencimientosLogica'
 import { aFecha, fmtFecha, hoy } from '@/lib/fechas'
 import { fmtDinero } from '@/lib/numeros'
@@ -56,7 +57,7 @@ export default function ImprimirVencimientos({ filas, detalle, alTerminar }: { f
         </thead>
         <tbody>
           {filas.map((v) => (
-            <tr key={v.polizaId}>
+            <tr key={claveVencimiento(v)}>
               <td className="chulo"><span /></td>
               <td className="n">{textoDias(v.dias)}</td>
               <td className="n">{fmtFecha(aFecha(v.vence))}</td>

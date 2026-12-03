@@ -1,8 +1,8 @@
 import { FiltroRamos, useMarcasRamo } from '@/components/FiltroRamos'
 import { filtrarPorRamo, ramosDe } from '@/datos/ramosVencimientosLogica'
-import { EN_REVISION, NOVEDADES, SOAT_RTM, VISTA_AMPLIA } from '@/lib/novedades'
+import { EN_REVISION, NOVEDADES, RTM_EN_VENCIMIENTOS, SOAT_RTM, VISTA_AMPLIA } from '@/lib/novedades'
 import MensajeCliente from '@/components/MensajeCliente'
-import { admiteMensaje, mensajeSeguro } from '@/datos/mensajeLogica'
+import { admiteMensaje, mensajeRtm, mensajeSeguro } from '@/datos/mensajeLogica'
 import { useEstadoSesion } from '@/lib/estadoSesion'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -34,6 +34,10 @@ import {
 import { causaAmigable } from '@/lib/errores'
 import { useRunt } from '@/datos/runt'
 import { esRegistroSoat, textoRtm } from '@/datos/soatRtmLogica'
+import { claveVencimiento, filasRtm, juntarPorFecha } from '@/datos/rtmVencimientosLogica'
+import { CLAVE_SOAT, listarSoatVehiculos } from '@/datos/soat'
+import { useGestionRunt } from '@/datos/runtGestion'
+import { separarDescartados } from '@/datos/runtGestionLogica'
 import { placasDePoliza } from '@/lib/placa'
 import { aFecha, diasEntre, fmtFecha, hoy } from '@/lib/fechas'
 import { fmtDinero } from '@/lib/numeros'
@@ -91,7 +95,11 @@ function Fila({ v, marcada, onMarcar, rtmVence }: { v: Vencimiento; marcada: boo
       <span className="text-[13px] text-ink-soft">{fmtFecha(aFecha(v.vence))}</span>
       {v.anexos > 0 && <Etiqueta tono="navy">+{v.anexos} {v.anexos === 1 ? 'anexo' : 'anexos'}</Etiqueta>}
       {!!v.repetidas && <Etiqueta tono="navy">registrado {v.repetidas + 1} veces</Etiqueta>}
-      <Etiqueta tono={cerrado ? 'verde' : v.estado === 'P' ? 'neutro' : 'navy'}>{etiquetaEstado(v.estado)}{v.renovadaAuto && v.estado === 'F' ? ' (ya hay una nueva)' : ''}</Etiqueta>
+      {v.rtm ? (
+        <Etiqueta tono="navy">RTM</Etiqueta>
+      ) : (
+        <Etiqueta tono={cerrado ? 'verde' : v.estado === 'P' ? 'neutro' : 'navy'}>{etiquetaEstado(v.estado)}{v.renovadaAuto && v.estado === 'F' ? ' (ya hay una nueva)' : ''}</Etiqueta>
+      )}
     </div>
   )
   const nombre = v.nombreCliente ?? '—'
@@ -121,7 +129,10 @@ function Fila({ v, marcada, onMarcar, rtmVence }: { v: Vencimiento; marcada: boo
             ) : (
               <span className="inline-flex h-9 items-center px-2 text-[12px] text-ink-soft">Sin teléfono</span>
             )}
-            {EN_REVISION && admiteMensaje(v.nombreRamo, v.nombreProd) && (
+            {v.rtm && (
+              <MensajeCliente cliente={v.nombreCliente} telefono={v.telCliente} redactar={(r, ahora) => mensajeRtm({ cliente: v.nombreCliente, placa: v.bien ?? '', vence: v.vence, dias: v.dias }, r, ahora)} />
+            )}
+            {EN_REVISION && !v.rtm && admiteMensaje(v.nombreRamo, v.nombreProd) && (
               <MensajeCliente
                 cliente={v.nombreCliente}
                 telefono={v.telCliente}
@@ -144,7 +155,8 @@ function Fila({ v, marcada, onMarcar, rtmVence }: { v: Vencimiento; marcada: boo
             )}
     </>
   )
-  const seguimiento = (
+  // La RTM no es un registro: no lleva estado ni notas.
+  const seguimiento = !v.rtm && (
     <>
             <SelectorSimple<EstadoSeguimiento>
               className="h-9 w-40 text-[13px]"
@@ -162,7 +174,11 @@ function Fila({ v, marcada, onMarcar, rtmVence }: { v: Vencimiento; marcada: boo
   return (
     <Tarjeta className={cn('border-l-4 p-4', BORDE[sem], cerrado && 'opacity-70', marcada && 'ring-2 ring-navy/40', VISTA_AMPLIA && '@container')}>
       <div className="flex flex-wrap items-start gap-x-2 gap-y-2">
-        <CasillaTactil className="-ml-2 -mt-2" checked={marcada} onChange={onMarcar} label={`Seleccionar la póliza ${v.nroPoliza ?? v.polizaId}`} />
+        {v.rtm ? (
+          <span className="-ml-2 w-11 shrink-0" aria-hidden="true" />
+        ) : (
+          <CasillaTactil className="-ml-2 -mt-2" checked={marcada} onChange={onMarcar} label={`Seleccionar la póliza ${v.nroPoliza ?? v.polizaId}`} />
+        )}
         {VISTA_AMPLIA ? (
           // Con espacio, cada dato tiene su columna; en pantallas angostas se apilan.
           <div className="grid min-w-0 flex-1 gap-x-5 gap-y-1.5 @4xl:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -175,7 +191,7 @@ function Fila({ v, marcada, onMarcar, rtmVence }: { v: Vencimiento; marcada: boo
             <div className="min-w-0 text-[13px] text-ink-soft">
               <div>{enlace} · {seguro}</div>
               <div>
-                Prima {fmtDinero(v.prima)}
+                {v.rtm ? 'Según el RUNT' : <>Prima {fmtDinero(v.prima)}</>}
                 {v.nombreAsesor ? ` · Asesor: ${v.nombreAsesor}` : ''}
               </div>
             </div>
@@ -191,7 +207,7 @@ function Fila({ v, marcada, onMarcar, rtmVence }: { v: Vencimiento; marcada: boo
             </div>
             {bien}
             <div className="text-[13px] text-ink-soft">
-              Prima {fmtDinero(v.prima)}
+              {v.rtm ? 'Según el RUNT' : <>Prima {fmtDinero(v.prima)}</>}
               {v.nombreAsesor ? ` · Asesor: ${v.nombreAsesor}` : ''}
             </div>
             {notas}
@@ -239,7 +255,15 @@ export default function Vencimientos() {
   const [vista, setVista] = useEstadoSesion<Vista>('venc.vista', 'pendientes')
   const [asesor, setAsesor] = useEstadoSesion<string | null>('venc.asesor', null)
   const [marcas, setMarcas] = useMarcasRamo()
-  const completas = consulta.data
+  // Técnico-mecánicas que vencen en el rango, de los vehículos ya consultados (sin los descartados).
+  const vehiculos = useQuery({ queryKey: CLAVE_SOAT, queryFn: listarSoatVehiculos, enabled: RTM_EN_VENCIMIENTOS && valido, staleTime: 5 * 60_000 })
+  const gestiones = useGestionRunt(RTM_EN_VENCIMIENTOS ? (vehiculos.data ?? []).map((f) => f.placa) : [])
+  const rtm = useMemo(
+    () => (RTM_EN_VENCIMIENTOS && valido ? filasRtm(separarDescartados(vehiculos.data ?? [], gestiones.data ?? []).activas, rango.desde, rango.hasta) : []),
+    [vehiculos.data, gestiones.data, valido, rango.desde, rango.hasta],
+  )
+  const polizas = consulta.data
+  const completas = useMemo(() => polizas && juntarPorFecha(polizas, rtm), [polizas, rtm])
   const ramos = useMemo(() => ramosDe(completas ?? [], (x) => x.nombreRamo), [completas])
   // Todo lo de la pantalla (semáforo, estados y lista) sigue los ramos marcados.
   const todas = useMemo(
@@ -277,13 +301,15 @@ export default function Vencimientos() {
       (todas ?? []).filter((x) => {
         if (asesor && x.nombreAsesor !== asesor) return false
         if (sem && semaforo(x.dias) !== sem) return false
+        if (x.rtm) return vista === 'pendientes' || vista === 'todas'
         if (vista === 'todas') return true
         if (vista === 'pendientes') return !estaCerrado(x.estado)
         return x.estado === vista
       }),
     [todas, vista, asesor, sem],
   )
-  const seleccion = filas.filter((x) => marcadas.has(x.polizaId))
+  const seleccionables = filas.filter((x) => !x.rtm)
+  const seleccion = seleccionables.filter((x) => marcadas.has(x.polizaId))
   // Exportar e imprimir: las marcadas o, si no se marcó ninguna, todas las que se ven.
   const paraSacar = seleccion.length > 0 ? seleccion : filas
   const [imprimiendo, setImprimiendo] = useState(false)
@@ -301,14 +327,14 @@ export default function Vencimientos() {
       setExportando(false)
     }
   }
-  const todasMarcadas = filas.length > 0 && seleccion.length === filas.length
+  const todasMarcadas = seleccionables.length > 0 && seleccion.length === seleccionables.length
   const alternar = (id: number) =>
     setMarcadas((m) => {
       const n = new Set(m)
       if (!n.delete(id)) n.add(id)
       return n
     })
-  const cuenta = (e: EstadoSeguimiento) => (todas ?? []).filter((x) => x.estado === e && (!asesor || x.nombreAsesor === asesor)).length
+  const cuenta = (e: EstadoSeguimiento) => (todas ?? []).filter((x) => !x.rtm && x.estado === e && (!asesor || x.nombreAsesor === asesor)).length
 
   return (
     <div className="flex h-full flex-col">
@@ -366,7 +392,7 @@ export default function Vencimientos() {
         {NOVEDADES && valido && filas.length > 0 && (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <span className="mr-auto text-[13px] text-ink-soft">
-              {seleccion.length > 0 ? `Saldrán las ${seleccion.length} marcadas.` : `Saldrán las ${filas.length} de la lista. Marque algunas para sacar solo esas.`}
+              {seleccion.length > 0 ? `Saldrán las ${seleccion.length} marcadas.` : `Saldrán las ${filas.length} de la lista. Marque algunas pólizas para sacar solo esas.`}
             </span>
             <Boton variante="verde" tamano="sm" onClick={exportar} cargando={exportando}>
               {!exportando && <FileSpreadsheet />}
@@ -392,7 +418,7 @@ export default function Vencimientos() {
               <CasillaTactil
                 checked={todasMarcadas}
                 indeterminada={seleccion.length > 0 && !todasMarcadas}
-                onChange={() => setMarcadas(todasMarcadas ? new Set() : new Set(filas.map((x) => x.polizaId)))}
+                onChange={() => setMarcadas(todasMarcadas ? new Set() : new Set(seleccionables.map((x) => x.polizaId)))}
                 label="Seleccionar todas las pólizas de la lista"
               />
               <span className="text-[13px] text-ink-soft">
@@ -409,8 +435,8 @@ export default function Vencimientos() {
               )}
             </div>
             {avisoLote && <MensajeError error={avisoLote} />}
-            {filas.map((v) => <Fila key={v.polizaId} v={v} marcada={marcadas.has(v.polizaId)} onMarcar={() => alternar(v.polizaId)} rtmVence={rtmDe(v)} />)}
-            <p className="text-[12px] text-ink-soft">{filas.length} {filas.length === 1 ? 'póliza' : 'pólizas'}.</p>
+            {filas.map((v) => <Fila key={claveVencimiento(v)} v={v} marcada={!v.rtm && marcadas.has(v.polizaId)} onMarcar={() => alternar(v.polizaId)} rtmVence={rtmDe(v)} />)}
+            <p className="text-[12px] text-ink-soft">{seleccionables.length} {seleccionables.length === 1 ? 'póliza' : 'pólizas'}{filas.length > seleccionables.length ? ` y ${filas.length - seleccionables.length} técnico-mecánicas` : ''}.</p>
           </>
         )}
       </Contenido>

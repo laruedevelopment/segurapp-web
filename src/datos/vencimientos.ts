@@ -23,6 +23,8 @@ export interface Vencimiento {
   bien: string | null
   /** Anexos de la misma vigencia que se agrupan en esta fila (0 si no tiene). */
   anexos: number
+  /** Es una revisión técnico-mecánica (no un registro de Pólizas). */
+  rtm?: boolean
   /** Cuántas veces más está registrado el mismo SOAT o recordatorio. */
   repetidas?: number
   prima: number
