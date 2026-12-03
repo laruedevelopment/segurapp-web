@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filtrarPorRamo, marcarTodos, ramoVisible, ramosDe } from './ramosVencimientosLogica'
+import { filtrarPorRamo, marcarTodos, partirMarcas, ramoVisible, ramosDe } from './ramosVencimientosLogica'
 
 const filas = [{ r: 'LIVIANOS' }, { r: 'LIVIANOS' }, { r: 'CUMPLIMIENTO' }, { r: 'HOGAR' }, { r: null }]
 const de = (f: { r: string | null }) => f.r
@@ -18,6 +18,9 @@ describe('ramos en vencimientos', () => {
   it('la técnico-mecánica arranca sin marcar', () => {
     expect(ramoVisible({}, 'TÉCNICO-MECÁNICA')).toBe(false)
     expect(ramoVisible({ 'TÉCNICO-MECÁNICA': true }, 'TÉCNICO-MECÁNICA')).toBe(true)
+  })
+  it('la marca de la técnico-mecánica no se guarda', () => {
+    expect(partirMarcas({ HOGAR: false, 'TÉCNICO-MECÁNICA': true })).toEqual({ guardar: { HOGAR: false }, deAhora: { 'TÉCNICO-MECÁNICA': true } })
   })
   it('todos y ninguno', () => {
     const ramos = ramosDe(filas, de)

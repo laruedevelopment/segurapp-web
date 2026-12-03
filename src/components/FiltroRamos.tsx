@@ -1,10 +1,27 @@
+import { useCallback, useMemo, useState } from 'react'
 import { Square, SquareCheck } from 'lucide-react'
-import { marcarTodos, ramoVisible, type MarcasRamo } from '@/datos/ramosVencimientosLogica'
+import { marcarTodos, partirMarcas, ramoVisible, type MarcasRamo } from '@/datos/ramosVencimientosLogica'
 import { useEstadoSesion } from '@/lib/estadoSesion'
 import { cn } from '@/lib/utils'
 
-/** Las mismas marcas en todas las listas de vencimientos; se recuerdan mientras dure la sesión. */
-export const useMarcasRamo = () => useEstadoSesion<MarcasRamo>('ramosVencimientos', {})
+/**
+ * Las mismas marcas en todas las listas de vencimientos; se recuerdan mientras dure la sesión, salvo
+ * la técnico-mecánica, que arranca sin marcar cada vez.
+ */
+export function useMarcasRamo(): [MarcasRamo, (m: MarcasRamo) => void] {
+  const [guardadas, setGuardadas] = useEstadoSesion<MarcasRamo>('ramosVencimientos', {})
+  const [deAhora, setDeAhora] = useState<MarcasRamo>({})
+  const marcas = useMemo(() => ({ ...partirMarcas(guardadas).guardar, ...deAhora }), [guardadas, deAhora])
+  const cambiar = useCallback(
+    (m: MarcasRamo) => {
+      const p = partirMarcas(m)
+      setGuardadas(p.guardar)
+      setDeAhora(p.deAhora)
+    },
+    [setGuardadas],
+  )
+  return [marcas, cambiar]
+}
 
 export function FiltroRamos({ ramos, marcas, onCambio }: { ramos: { nombre: string; n: number }[]; marcas: MarcasRamo; onCambio: (m: MarcasRamo) => void }) {
   if (ramos.length === 0) return null

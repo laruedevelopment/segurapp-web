@@ -30,4 +30,15 @@ export function ramosDe<T>(filas: T[], ramo: (f: T) => string | null | undefined
     .sort((a, b) => Number(apagadoPorDefecto(b.nombre)) - Number(apagadoPorDefecto(a.nombre)) || b.n - a.n || a.nombre.localeCompare(b.nombre, 'es'))
 }
 
+/** Lo que se marque de estos no se recuerda: cada vez que se entra a la pantalla vuelven a estar sin marcar. */
+export const noSeRecuerda = (ramo: string) => /T[EÉ]CNICO-MEC[AÁ]NICA/i.test(ramo)
+
+/** Separa las marcas que se guardan de las que solo valen mientras se está en la pantalla. */
+export function partirMarcas(marcas: MarcasRamo): { guardar: MarcasRamo; deAhora: MarcasRamo } {
+  const guardar: MarcasRamo = {}
+  const deAhora: MarcasRamo = {}
+  for (const [ramo, v] of Object.entries(marcas)) (noSeRecuerda(ramo) ? deAhora : guardar)[ramo] = v
+  return { guardar, deAhora }
+}
+
 export const marcarTodos = (ramos: { nombre: string }[], visible: boolean): MarcasRamo => Object.fromEntries(ramos.map((r) => [r.nombre, visible]))
