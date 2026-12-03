@@ -67,8 +67,10 @@ describe('filtrarTablero', () => {
   })
   it('solo con fecha de inicio (como el Power BI)', () => {
     const conSin = prepararFilas([pol({ nombre_ramo: 'SOAT', ffin_poliza: '2027-01-01' }), pol({ nombre_ramo: 'HOGAR', fini_poliza: '2026-01-01', ffin_poliza: '2027-01-01' })])
-    expect(filtrarTablero(conSin, V, HOY)).toHaveLength(2)
-    expect(filtrarTablero(conSin, { ...V, soloConInicio: true }, HOY)).toHaveLength(1)
+    // El SOAT sin número ni prima es un recordatorio: no cuenta salvo que se pida.
+    expect(filtrarTablero(conSin, V, HOY)).toHaveLength(1)
+    expect(filtrarTablero(conSin, { ...V, recordatorios: true }, HOY)).toHaveLength(2)
+    expect(filtrarTablero(conSin, { ...V, recordatorios: true, soloConInicio: true }, HOY)).toHaveLength(1)
     expect(contarActivos({ ...V, soloConInicio: true })).toBe(1)
   })
   it('filtra por origen', () => {

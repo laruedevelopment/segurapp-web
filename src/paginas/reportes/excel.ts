@@ -9,7 +9,7 @@ import * as XLSX from 'xlsx'
 import type { CellObject, WorkSheet } from 'xlsx'
 import { agrupar, diasParaVencer, type Dimension, type FilaReporte } from './calculos'
 import { textoDias } from '@/datos/vencimientosLogica'
-import { NOVEDADES } from '@/lib/novedades'
+import { NOVEDADES, SOAT_RTM } from '@/lib/novedades'
 
 const FMT_FECHA = 'dd/mm/yyyy'
 const FMT_FECHA_HORA = 'dd/mm/yyyy hh:mm'
@@ -208,9 +208,12 @@ export interface LineaSoat {
   linea: string | null
   modelo: string | null
   runt: string
+  rtmVence?: Date | null
+  proximo?: string
 }
 
-export const ENCABEZADO_SOAT = ['Estado SOAT', 'Vence SOAT', 'Cliente', 'Placa', 'Teléfono', 'Código póliza', 'Aseguradora póliza', 'Ramo', 'Producto', 'Vence póliza', 'Asesor', 'SOAT con', 'Clase', 'Marca', 'Línea', 'Modelo', 'Consulta RUNT']
+const COLUMNAS_RTM = SOAT_RTM ? ['Vence RTM', 'Próximo a vencer'] : []
+export const ENCABEZADO_SOAT = ['Estado SOAT', 'Vence SOAT', 'Cliente', 'Placa', 'Teléfono', 'Código póliza', 'Aseguradora póliza', 'Ramo', 'Producto', 'Vence póliza', 'Asesor', 'SOAT con', 'Clase', 'Marca', 'Línea', 'Modelo', 'Consulta RUNT', ...COLUMNAS_RTM]
 
 export function construirLibroSoat(lineas: LineaSoat[]) {
   const wb = XLSX.utils.book_new()
@@ -237,9 +240,10 @@ export function construirLibroSoat(lineas: LineaSoat[]) {
           texto(l.linea),
           texto(l.modelo),
           l.runt,
+          ...(SOAT_RTM ? [fecha(l.rtmVence ?? null), l.proximo ?? ''] : []),
         ]),
       ],
-      [20, 12, 36, 10, 16, 12, 22, 14, 24, 12, 24, 28, 14, 16, 18, 8, 26],
+      [20, 12, 36, 10, 16, 12, 22, 14, 24, 12, 24, 28, 14, 16, 18, 8, 26, ...(SOAT_RTM ? [12, 16] : [])],
     ),
     'SOAT',
   )

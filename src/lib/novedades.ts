@@ -42,3 +42,9 @@ export const RESULTADO_RUNT: boolean = ES_AMBIENTE_PRUEBAS
 
 /** En revisión: pantalla para depurar los recordatorios de SOAT repetidos. */
 export const SOAT_REPETIDOS: boolean = ES_AMBIENTE_PRUEBAS
+
+/**
+ * En revisión: SOAT/RTM (técnico-mecánica junto al SOAT), aviso al registrar un SOAT repetido y
+ * Tablero sin recordatorios vacíos.
+ */
+export const SOAT_RTM: boolean = ES_AMBIENTE_PRUEBAS

@@ -26,6 +26,8 @@ export function aLineaSoat(f: FilaSoat, ficha: VehiculoRunt | undefined): LineaS
     marca: texto(d.brand),
     linea: texto(d.line),
     modelo: texto(d.model_year),
+    rtmVence: f.rtmVence ? aFecha(f.rtmVence) : null,
+    proximo: f.proximo?.que ?? '',
     runt: !ficha ? 'Sin consultar' : `${ficha.encontrado ? 'Consultado' : 'No encontrado'} el ${fmtFecha(aFecha(ficha.consultado_en))}`,
   }
 }

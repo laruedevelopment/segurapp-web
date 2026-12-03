@@ -90,6 +90,16 @@ export interface DatosSoat {
   /** AAAA-MM-DD; null si no se tiene la fecha del SOAT. */
   vence: string | null
   dias: number | null
+  /** Revisión técnico-mecánica, si se conoce. */
+  rtmVence?: string | null
+  rtmDias?: number | null
+}
+
+/** La frase de la técnico-mecánica; vacía si no se conoce (el renglón no sale). */
+function fraseRtm(d: DatosSoat): string {
+  if (!d.rtmVence || d.rtmDias == null) return ''
+  const primero = d.dias != null && d.rtmDias < d.dias ? ' Es lo primero que se le vence.' : ''
+  return `También le cuento que la revisión técnico-mecánica ${cuandoVence(d.rtmVence, d.rtmDias)}.${primero}`.replace('También le cuento que la', 'Además, la')
 }
 
 export function mensajeSoat(d: DatosSoat, remitente: Remitente, ahora: Date, plantillas: Plantillas = PLANTILLAS_ORIGINALES): string {
@@ -100,6 +110,7 @@ export function mensajeSoat(d: DatosSoat, remitente: Remitente, ahora: Date, pla
     vehiculo: `su vehículo ${placas(d.placa ? [d.placa] : [])}`.trim(),
     placa: d.placa,
     seguro: 'su SOAT',
+    rtm: fraseRtm(d),
     cuando: conFecha ? cuandoVence(d.vence!, d.dias!) : '',
     fecha: conFecha ? fechaLarga(d.vence!) : '',
     dias: conFecha ? String(Math.abs(d.dias!)) : '',
@@ -116,6 +127,9 @@ export interface DatosSeguro {
   bien: string | null
   vence: string
   dias: number
+  /** Técnico-mecánica del vehículo (solo se usa en mensajes de SOAT). */
+  rtmVence?: string | null
+  rtmDias?: number | null
 }
 
 type Clase = { tipo: 'vehiculo' } | { tipo: 'otro'; nombre: string; conBien: boolean }
@@ -143,7 +157,7 @@ export const admiteMensaje = (ramo: string | null, producto: string | null) => !
 export function mensajeSeguro(d: DatosSeguro, remitente: Remitente, ahora: Date, plantillas: Plantillas = PLANTILLAS_ORIGINALES): string {
   const lista = extraerPlacas(d.bien)
   if (/\bSOAT\b/i.test(`${d.ramo ?? ''} ${d.producto ?? ''}`)) {
-    return mensajeSoat({ cliente: d.cliente, placa: lista.join(', '), vence: d.vence, dias: d.dias }, remitente, ahora, plantillas)
+    return mensajeSoat({ cliente: d.cliente, placa: lista.join(', '), vence: d.vence, dias: d.dias, rtmVence: d.rtmVence, rtmDias: d.rtmDias }, remitente, ahora, plantillas)
   }
   const clase = claseDe(d.ramo, d.producto)
   const bien = (d.bien ?? '').trim()

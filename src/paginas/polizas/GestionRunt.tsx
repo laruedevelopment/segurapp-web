@@ -38,11 +38,11 @@ export default function GestionRunt({ f, ficha, gestion }: { f: FilaSoat; ficha:
   }
   const consulta = useMutation({
     mutationFn: () => consultarRunt(f.vehiculo.id, f.placa, { tipo, numero: numero.trim() }),
-    onSuccess: ({ registro, guardado }) => {
+    onSuccess: ({ registro, guardado, recordatorio }) => {
       if (registro.encontrado) {
         toast.success('Encontrado con ese documento. Quedó guardado para las próximas consultas.')
         setAbierto(null)
-        mostrar?.({ placa: f.placa, registro, guardado })
+        mostrar?.({ placa: f.placa, registro, guardado, recordatorio })
       } else toast.warning('El RUNT tampoco lo encontró con ese documento.')
       refrescar()
     },

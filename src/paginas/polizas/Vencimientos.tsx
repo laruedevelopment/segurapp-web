@@ -1,6 +1,6 @@
 import { FiltroRamos, useMarcasRamo } from '@/components/FiltroRamos'
 import { filtrarPorRamo, ramosDe } from '@/datos/ramosVencimientosLogica'
-import { EN_REVISION, NOVEDADES, VISTA_AMPLIA } from '@/lib/novedades'
+import { EN_REVISION, NOVEDADES, SOAT_RTM, VISTA_AMPLIA } from '@/lib/novedades'
 import MensajeCliente from '@/components/MensajeCliente'
 import { admiteMensaje, mensajeSeguro } from '@/datos/mensajeLogica'
 import { useEstadoSesion } from '@/lib/estadoSesion'
@@ -32,7 +32,10 @@ import {
   type Semaforo,
 } from '@/datos/vencimientosLogica'
 import { causaAmigable } from '@/lib/errores'
-import { aFecha, fmtFecha, hoy } from '@/lib/fechas'
+import { useRunt } from '@/datos/runt'
+import { esRegistroSoat, textoRtm } from '@/datos/soatRtmLogica'
+import { placasDePoliza } from '@/lib/placa'
+import { aFecha, diasEntre, fmtFecha, hoy } from '@/lib/fechas'
 import { fmtDinero } from '@/lib/numeros'
 import { cn } from '@/lib/utils'
 
@@ -53,7 +56,7 @@ const SEMAFOROS: { sem: Semaforo; etiqueta: string; clase: string }[] = [
 
 type Vista = 'pendientes' | 'todas' | EstadoSeguimiento
 
-function Fila({ v, marcada, onMarcar }: { v: Vencimiento; marcada: boolean; onMarcar: () => void }) {
+function Fila({ v, marcada, onMarcar, rtmVence }: { v: Vencimiento; marcada: boolean; onMarcar: () => void; rtmVence?: string | null }) {
   const qc = useQueryClient()
   const [abierta, setAbierta] = useState(false)
   const [nota, setNota] = useState(v.nota ?? '')
@@ -72,6 +75,12 @@ function Fila({ v, marcada, onMarcar }: { v: Vencimiento; marcada: boolean; onMa
   })
 
   const sem = semaforo(v.dias)
+  const rtmDias = rtmVence ? diasEntre(hoy(), aFecha(rtmVence)!) : null
+  const rtm = rtmVence && rtmDias != null && (
+    <div className="text-[12.5px]">
+      <b>{textoRtm(rtmDias)}</b> ({fmtFecha(aFecha(rtmVence))}) · Próximo a vencer: {rtmDias < v.dias ? 'RTM' : 'SOAT'}
+    </div>
+  )
   const tel = primerTelefono(v.telCliente)
   const wa = telefonoWhatsapp(tel)
   const cerrado = estaCerrado(v.estado)
@@ -95,6 +104,7 @@ function Fila({ v, marcada, onMarcar }: { v: Vencimiento; marcada: boolean; onMa
   const bien = v.bien && <div className="truncate text-[13px] text-ink-soft" title={v.bien}>{v.bien}</div>
   const notas = (
     <>
+      {rtm}
       {v.nota && !abierta && <div className="mt-1 text-[13px] italic">“{v.nota}”</div>}
       {v.proximoContacto && !cerrado && (
         <div className="text-[12px] text-ink-soft">Volver a llamar: {fmtFecha(aFecha(v.proximoContacto))}</div>
@@ -116,7 +126,7 @@ function Fila({ v, marcada, onMarcar }: { v: Vencimiento; marcada: boolean; onMa
                 cliente={v.nombreCliente}
                 telefono={v.telCliente}
                 redactar={(r, ahora, t) =>
-                  mensajeSeguro({ cliente: v.nombreCliente, ramo: v.nombreRamo, producto: v.nombreProd, aseguradora: v.nombreAseg, nroPoliza: v.nroPoliza, bien: v.bien, vence: v.vence, dias: v.dias }, r, ahora, t)
+                  mensajeSeguro({ cliente: v.nombreCliente, ramo: v.nombreRamo, producto: v.nombreProd, aseguradora: v.nombreAseg, nroPoliza: v.nroPoliza, bien: v.bien, vence: v.vence, dias: v.dias, rtmVence, rtmDias }, r, ahora, t)
                 }
               />
             )}
@@ -236,6 +246,14 @@ export default function Vencimientos() {
     () => (NOVEDADES && completas ? filtrarPorRamo(completas, marcas, (x) => x.nombreRamo) : completas),
     [completas, marcas],
   )
+  // La técnico-mecánica de las filas de SOAT, según lo ya consultado en el RUNT (no gasta cupo).
+  const placaSoat = (v: Vencimiento) => (SOAT_RTM && esRegistroSoat(v.nombreRamo, v.nombreProd) ? placasDePoliza(v.bien)[0] : undefined)
+  const fichas = useRunt([...new Set((completas ?? []).map(placaSoat).filter((x): x is string => !!x))])
+  const rtmPorPlaca = new Map((fichas.data ?? []).map((r) => [r.placa, r.rtm_vence]))
+  const rtmDe = (v: Vencimiento) => {
+    const placa = placaSoat(v)
+    return placa ? rtmPorPlaca.get(placa) : undefined
+  }
   const qc = useQueryClient()
   const [marcadas, setMarcadas] = useState<Set<number>>(new Set())
   const [estadoLote, setEstadoLote] = useState<EstadoSeguimiento | null>(null)
@@ -391,7 +409,7 @@ export default function Vencimientos() {
               )}
             </div>
             {avisoLote && <MensajeError error={avisoLote} />}
-            {filas.map((v) => <Fila key={v.polizaId} v={v} marcada={marcadas.has(v.polizaId)} onMarcar={() => alternar(v.polizaId)} />)}
+            {filas.map((v) => <Fila key={v.polizaId} v={v} marcada={marcadas.has(v.polizaId)} onMarcar={() => alternar(v.polizaId)} rtmVence={rtmDe(v)} />)}
             <p className="text-[12px] text-ink-soft">{filas.length} {filas.length === 1 ? 'póliza' : 'pólizas'}.</p>
           </>
         )}

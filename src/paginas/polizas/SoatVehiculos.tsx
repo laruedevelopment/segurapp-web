@@ -8,12 +8,13 @@ import { Cargando, Chip, Etiqueta, MensajeError, Tarjeta, Vacio } from '@/compon
 import { Boton } from '@/components/ui/button'
 import { Input } from '@/components/ui/campos'
 import { CLAVE_SOAT, listarSoatVehiculos } from '@/datos/soat'
-import { esTodoRiesgo, filtrarVehiculos, type EstadoSoat, type FilaSoat } from '@/datos/soatLogica'
+import { DIAS_SOAT_POR_VENCER, esTodoRiesgo, filtrarVehiculos, type EstadoSoat, type FilaSoat } from '@/datos/soatLogica'
 import { primerTelefono, telefonoWhatsapp, textoDias } from '@/datos/vencimientosLogica'
+import { textoRtm } from '@/datos/soatRtmLogica'
 import { causaAmigable } from '@/lib/errores'
 import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
 import { esAdmin, useSesion } from '@/lib/sesion'
-import { EN_REVISION, EXCEL_SOAT, NOVEDADES, RESULTADO_RUNT, SOAT_REPETIDOS, SOAT_TODAS, VISTA_AMPLIA } from '@/lib/novedades'
+import { EN_REVISION, EXCEL_SOAT, NOVEDADES, RESULTADO_RUNT, SOAT_REPETIDOS, SOAT_RTM, SOAT_TODAS, VISTA_AMPLIA } from '@/lib/novedades'
 import { CasillaTactil } from '@/components/ui/campos'
 import { toast } from 'sonner'
 import { aLineaSoat } from './soatLineas'
@@ -46,7 +47,7 @@ function urlNuevoSoat(f: FilaSoat) {
 function Fila({ f, ficha, conRunt, gestion, marcada, onMarcar }: { f: FilaSoat; ficha: VehiculoRunt | undefined; conRunt: boolean; gestion: Gestion | undefined; marcada?: boolean; onMarcar?: () => void }) {
   const descartado = !!gestion?.descartado
   const conGestion = EN_REVISION && conRunt && (descartado || !!gestion?.documento || ficha?.encontrado === false || f.estado === 'sin' || f.estado === 'vencido')
-  const meta = ESTADOS.find((x) => x.e === f.estado)!
+  const meta = ESTADOS.find((x) => x.e === f.estadoProximo)!
   const v = f.vehiculo
   const tel = primerTelefono(v.tel)
   const wa = telefonoWhatsapp(tel)
@@ -58,6 +59,19 @@ function Fila({ f, ficha, conRunt, gestion, marcada, onMarcar }: { f: FilaSoat; 
       </Etiqueta>
       {f.vehiculo.soloSoat && <Etiqueta tono="navy">Solo SOAT</Etiqueta>}
       {f.soatVence && <span className="text-[13px] text-ink-soft">{fmtFecha(aFecha(f.soatVence))}</span>}
+      {SOAT_RTM && (
+        <div className="flex w-full flex-wrap items-center gap-2">
+          {f.rtmVence ? (
+            <>
+              <Etiqueta tono={f.rtmDias! < 0 ? 'peligro' : f.rtmDias! <= DIAS_SOAT_POR_VENCER ? 'alerta' : 'verde'}>{textoRtm(f.rtmDias!)}</Etiqueta>
+              <span className="text-[13px] text-ink-soft">{fmtFecha(aFecha(f.rtmVence))}</span>
+            </>
+          ) : (
+            <span className="text-[12px] text-ink-soft">RTM: sin dato</span>
+          )}
+          {f.proximo && f.rtmVence && f.soatVence && <span className="w-full text-[12px] font-semibold">Próximo a vencer: {f.proximo.que}</span>}
+        </div>
+      )}
     </div>
   )
   const enlace = (
@@ -79,7 +93,7 @@ function Fila({ f, ficha, conRunt, gestion, marcada, onMarcar }: { f: FilaSoat; 
       <MensajeCliente
         cliente={v.nombreCliente}
         telefono={v.tel}
-        redactar={(r, ahora, t) => mensajeSoat({ cliente: v.nombreCliente, placa: f.placa, vence: f.soatVence, dias: f.dias }, r, ahora, t)}
+        redactar={(r, ahora, t) => mensajeSoat({ cliente: v.nombreCliente, placa: f.placa, vence: f.soatVence, dias: f.dias, rtmVence: f.rtmVence, rtmDias: f.rtmDias }, r, ahora, t)}
       />
     )}
     {!EN_REVISION && wa && (
@@ -112,7 +126,7 @@ function Fila({ f, ficha, conRunt, gestion, marcada, onMarcar }: { f: FilaSoat; 
         {onMarcar && <CasillaTactil className="-mt-2 -mr-2 -ml-2" checked={!!marcada} onChange={onMarcar} label={`Seleccionar el vehículo ${f.placa}`} />}
         {VISTA_AMPLIA ? (
           // Con espacio, cada dato tiene su columna; en pantallas angostas se apilan.
-          <div className="grid min-w-0 flex-1 gap-x-5 gap-y-1.5 @4xl:grid-cols-[13rem_minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="grid min-w-0 flex-1 gap-x-5 gap-y-1.5 @4xl:grid-cols-[19rem_minmax(0,1fr)_minmax(0,1.2fr)]">
             <div>{estadoSoatFila}</div>
             <div className="min-w-0">
               <div className="font-semibold">{v.nombreCliente ?? '—'}</div>
@@ -189,7 +203,7 @@ export default function SoatVehiculos() {
     setEstado(null)
     setVista(null)
   }
-  const filas = vista === 'noEncontrados' ? sinHallar : vista === 'descartados' ? fuera : base.filter((f) => !estado || f.estado === estado)
+  const filas = vista === 'noEncontrados' ? sinHallar : vista === 'descartados' ? fuera : base.filter((f) => !estado || f.estadoProximo === estado)
   // En revisión: la tanda no repite los no encontrados (con el mismo documento saldrían igual).
   const paraTanda = conGestion ? base.filter((f) => porPlaca.get(f.placa)?.encontrado !== false) : base
   const usadas = useConsultasRuntMes(conRunt)
@@ -217,7 +231,7 @@ export default function SoatVehiculos() {
       setExportando(false)
     }
   }
-  const cuenta = (e: EstadoSoat) => base.filter((f) => f.estado === e).length
+  const cuenta = (e: EstadoSoat) => base.filter((f) => f.estadoProximo === e).length
 
   const Resultado = RESULTADO_RUNT ? ResultadoRunt : SinVentana
 
@@ -234,7 +248,7 @@ export default function SoatVehiculos() {
     >
     <div className="flex h-full flex-col">
       <EncabezadoPagina
-        titulo={NOVEDADES ? 'SOAT' : 'SOAT de los vehículos'}
+        titulo={SOAT_RTM ? 'SOAT/RTM' : NOVEDADES ? 'SOAT' : 'SOAT de los vehículos'}
         subtitulo={SOAT_TODAS ? 'Todas las placas aseguradas o con SOAT registrado, y el estado de su SOAT' : 'Vehículos con póliza vigente (livianos y pesados) y el estado de su SOAT'}
         volver="/"
         acciones={
@@ -314,7 +328,7 @@ export default function SoatVehiculos() {
                   label="Seleccionar todos los vehículos de la lista"
                 />
                 <span className="mr-auto text-[13px] text-ink-soft">
-                  {seleccion.length > 0 ? (seleccion.length === 1 ? 'Saldrá el vehículo marcado.' : `Saldrán los ${seleccion.length} marcados.`) : `Saldrán los ${filas.length} de la lista. Marque algunos para sacar solo esos.`}
+                  {seleccion.length > 0 ? (seleccion.length === 1 ? 'Saldrá el vehículo marcado.' : `Saldrán los ${seleccion.length} marcados.`) : filas.length === 1 ? 'Saldrá el vehículo de la lista.' : `Saldrán los ${filas.length} de la lista. Marque algunos para sacar solo esos.`}
                 </span>
                 <Boton variante="verde" tamano="sm" onClick={exportar} cargando={exportando}>
                   {!exportando && <FileSpreadsheet />}

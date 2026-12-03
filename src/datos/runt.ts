@@ -24,6 +24,13 @@ export interface VehiculoRunt {
   }
 }
 
+/** Qué pasó con el recordatorio de SOAT de la placa tras consultar. */
+export interface Recordatorio {
+  accion: 'creado' | 'actualizado' | 'ya_estaba' | 'ninguna'
+  id?: number
+  vence?: string
+}
+
 export const CLAVE_RUNT = ['runt'] as const
 
 /** Fichas guardadas de esas placas. Sin la migración (u otro error) devuelve vacío: lo demás sigue igual. */
@@ -70,7 +77,7 @@ export async function consultarRunt(
   placa: string,
   /** Documento de otro propietario, cuando el vehículo no está a nombre del cliente. */
   propietario?: { tipo: string; numero: string },
-): Promise<{ registro: VehiculoRunt; guardado: boolean }> {
+): Promise<{ registro: VehiculoRunt; guardado: boolean; recordatorio?: Recordatorio | null }> {
   const { data, error } = await db.functions.invoke('consultar-runt', { body: { polizaId, placa, ...(propietario ? { propietario } : {}) } })
   if (error) {
     const ctx = (error as { context?: Response }).context
@@ -83,5 +90,5 @@ export async function consultarRunt(
     // El código HTTP sirve para saber si tiene sentido seguir con las demás.
     throw Object.assign(new Error(mensaje ?? 'No se pudo conectar con la consulta del RUNT. Revise que la función esté desplegada.'), { estado: ctx?.status })
   }
-  return data as { registro: VehiculoRunt; guardado: boolean }
+  return data as { registro: VehiculoRunt; guardado: boolean; recordatorio?: Recordatorio | null }
 }

@@ -20,8 +20,8 @@ export default function BotonRunt({ polizaId, placa, ficha }: { polizaId: number
   const [abierta, setAbierta] = useState(false)
   const consulta = useMutation({
     mutationFn: () => consultarRunt(polizaId, placa),
-    onSuccess: ({ registro, guardado }) => {
-      if (mostrar) mostrar({ placa, registro, guardado })
+    onSuccess: ({ registro, guardado, recordatorio }) => {
+      if (mostrar) mostrar({ placa, registro, guardado, recordatorio })
       else {
         setAbierta(true)
         if (guardado) toast.info('Ya estaba consultado hace poco: no se gastó cupo.')

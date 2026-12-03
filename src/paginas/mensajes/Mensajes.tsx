@@ -11,7 +11,7 @@ import { mensajeSeguro, mensajeSoat } from '@/datos/mensajeLogica'
 import { CLAVE_PLANTILLAS, guardarPlantilla, restaurarPlantilla, usePlantillas } from '@/datos/plantillasMensaje'
 import { MAXIMO_PLANTILLA, NOMBRES_PLANTILLA, PLANTILLAS_ORIGINALES, VARIABLES, variablesDesconocidas, type ClavePlantilla, type Plantillas, type Variable } from '@/datos/plantillasMensajeLogica'
 import { useEmpresa } from '@/lib/empresa'
-import { MENU_Y_GUIA } from '@/lib/novedades'
+import { MENU_Y_GUIA, SOAT_RTM } from '@/lib/novedades'
 import GuiaVariables from './GuiaVariables'
 import { causaAmigable } from '@/lib/errores'
 import { useSesion } from '@/lib/sesion'
@@ -28,7 +28,8 @@ function ejemplo(clave: ClavePlantilla, texto: string, persona: string | null, e
   const remitente = { persona, empresa }
   if (clave.startsWith('soat')) {
     const conFecha = clave !== 'soat_sin_fecha'
-    return mensajeSoat({ cliente: 'MARÍA FERNANDA GÓMEZ', placa: 'ABC123', vence: conFecha ? vence : null, dias: conFecha ? dias : null }, remitente, ahora, plantillas)
+    const rtm = iso(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 90))
+    return mensajeSoat({ cliente: 'MARÍA FERNANDA GÓMEZ', placa: 'ABC123', vence: conFecha ? vence : null, dias: conFecha ? dias : null, ...(SOAT_RTM ? { rtmVence: rtm, rtmDias: 90 } : {}) }, remitente, ahora, plantillas)
   }
   const tipo = deVehiculo ? { ramo: 'LIVIANOS', producto: 'AUTOMOVILES', bien: 'ABC123' } : { ramo: 'HOGAR', producto: 'HOGAR', bien: 'CALLE 10 # 20-30' }
   return mensajeSeguro({ cliente: 'MARÍA FERNANDA GÓMEZ', ...tipo, aseguradora: 'ASEGURADORA DE EJEMPLO', nroPoliza: '123456-0', vence, dias }, remitente, ahora, plantillas)

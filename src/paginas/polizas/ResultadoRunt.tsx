@@ -9,6 +9,7 @@ import { Dialogo } from '@/components/ui/dialogo'
 import { mensajeSoat } from '@/datos/mensajeLogica'
 import { avisoRunt } from '@/datos/runtAutomaticoLogica'
 import type { FilaSoat } from '@/datos/soatLogica'
+import { aFecha, fmtFecha } from '@/lib/fechas'
 import { ContextoResultadoRunt, type ConsultaHecha } from './resultadoRuntContexto'
 
 /**
@@ -58,7 +59,7 @@ export default function ResultadoRunt({
                 <MensajeCliente
                   cliente={fila.vehiculo.nombreCliente}
                   telefono={fila.vehiculo.tel}
-                  redactar={(r, ahora, t) => mensajeSoat({ cliente: fila.vehiculo.nombreCliente, placa: fila.placa, vence: fila.soatVence, dias: fila.dias }, r, ahora, t)}
+                  redactar={(r, ahora, t) => mensajeSoat({ cliente: fila.vehiculo.nombreCliente, placa: fila.placa, vence: fila.soatVence, dias: fila.dias, rtmVence: fila.rtmVence, rtmDias: fila.rtmDias }, r, ahora, t)}
                 />
               )}
               {fila && fila.estado !== 'vigente' && (
@@ -76,6 +77,13 @@ export default function ResultadoRunt({
                 <b>{resumen.texto}</b>
                 {resumen.detalle ? ` ${resumen.detalle}` : ''}
               </Aviso>
+            )}
+            {consulta.recordatorio?.id && (
+              <p className="text-[13px]">
+                {consulta.recordatorio.accion === 'creado' ? 'Se creó el recordatorio de SOAT' : consulta.recordatorio.accion === 'actualizado' ? 'Se actualizó la fecha del recordatorio de SOAT' : 'Ya había un registro de SOAT'}{' '}
+                <Link to={`/polizas/${consulta.recordatorio.id}`} className="num font-semibold text-navy underline-offset-2 hover:underline">#{consulta.recordatorio.id}</Link>
+                {consulta.recordatorio.vence ? ` · vence ${fmtFecha(aFecha(consulta.recordatorio.vence))}` : ''}. Sale en Vencimientos.
+              </p>
             )}
             {consulta.registro.encontrado && <FichaRunt r={consulta.registro} />}
           </div>

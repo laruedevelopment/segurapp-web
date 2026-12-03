@@ -1,6 +1,7 @@
 // Cruce de las pólizas de vehículos con sus SOAT: qué placas no tienen SOAT, cuál venció y cuál vence pronto.
 
 import { extraerPlacas, placasDePoliza } from '@/lib/placa'
+import { proximoVencimiento, type Proximo } from './soatRtmLogica'
 import { sumarAnios } from '@/lib/fechas'
 
 export type EstadoSoat = 'sin' | 'vencido' | 'porVencer' | 'vigente'
@@ -48,6 +49,12 @@ export interface FilaSoat {
   dias: number | null
   /** Fecha sugerida para el siguiente SOAT (vencimiento actual + 1 año), solo si el actual sigue vigente. */
   finSugerido: string | null
+  /** Revisión técnico-mecánica, cuando el RUNT la trae. */
+  rtmVence: string | null
+  rtmDias: number | null
+  /** Lo primero que vence entre SOAT y RTM, y en qué grupo deja al vehículo (sin SOAT manda). */
+  proximo: Proximo | null
+  estadoProximo: EstadoSoat
 }
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -76,7 +83,7 @@ export function filtrarVehiculos(filas: FilaSoat[], q: string, soloTodoRiesgo: b
 /** Cuántos vehículos hay en cada estado del SOAT. */
 export function contarPorEstado(filas: FilaSoat[]): Record<EstadoSoat, number> {
   const n: Record<EstadoSoat, number> = { sin: 0, vencido: 0, porVencer: 0, vigente: 0 }
-  for (const f of filas) n[f.estado]++
+  for (const f of filas) n[f.estadoProximo]++
   return n
 }
 
@@ -90,7 +97,7 @@ export function estadoSoat(dias: number | null): EstadoSoat {
  * Una fila por placa (las pólizas sin placa se ignoran). [soloSoat] son registros de SOAT: aportan
  * las placas que no tienen otra póliza de vehículo.
  */
-export function cruzarSoat(vehiculos: VehiculoPoliza[], soats: SoatRegistro[], hoy: Date, soloSoat: VehiculoPoliza[] = []): FilaSoat[] {
+export function cruzarSoat(vehiculos: VehiculoPoliza[], soats: SoatRegistro[], hoy: Date, soloSoat: VehiculoPoliza[] = [], rtm: Map<string, string> = new Map()): FilaSoat[] {
   const ultimoSoat = new Map<string, string>()
   for (const s of soats) {
     for (const placa of placasDeSoat(s.bien, s.obs)) {
@@ -124,9 +131,13 @@ export function cruzarSoat(vehiculos: VehiculoPoliza[], soats: SoatRegistro[], h
       const sug = sumarAnios(aDate(soatVence), 1)
       if (sug >= hoy) finSugerido = iso(sug)
     }
-    filas.push({ placa, vehiculo, soatVence, estado: estadoSoat(dias), dias, finSugerido })
+    const rtmVence = rtm.get(placa) ?? null
+    const rtmDias = rtmVence ? diasEntre(hoy, aDate(rtmVence)) : null
+    const proximo = proximoVencimiento({ vence: soatVence, dias }, { vence: rtmVence, dias: rtmDias })
+    const estado = estadoSoat(dias)
+    filas.push({ placa, vehiculo, soatVence, estado, dias, finSugerido, rtmVence, rtmDias, proximo, estadoProximo: estado === 'sin' ? 'sin' : estadoSoat(proximo!.dias) })
   }
   // Lo más urgente primero: sin SOAT, vencidos (los más recientes), por vencer, vigentes.
   const peso = { sin: 0, vencido: 1, porVencer: 2, vigente: 3 } as const
-  return filas.sort((a, b) => peso[a.estado] - peso[b.estado] || (a.dias ?? 0) - (b.dias ?? 0) || a.placa.localeCompare(b.placa))
+  return filas.sort((a, b) => peso[a.estadoProximo] - peso[b.estadoProximo] || (a.proximo?.dias ?? 0) - (b.proximo?.dias ?? 0) || a.placa.localeCompare(b.placa))
 }

@@ -1,6 +1,6 @@
 import { db } from '@/lib/supabase'
 import { hoy } from '@/lib/fechas'
-import { NOVEDADES, SOAT_TODAS } from '@/lib/novedades'
+import { NOVEDADES, SOAT_RTM, SOAT_TODAS } from '@/lib/novedades'
 import { placasDePoliza } from '@/lib/placa'
 import { listarRunt } from './runt'
 import { cruzarSoat, placasDeSoat, type FilaSoat, type SoatRegistro, type VehiculoPoliza } from './soatLogica'
@@ -95,10 +95,14 @@ export async function listarSoatVehiculos(): Promise<FilaSoat[]> {
     })
     for (const f of filas) if (f.ffin_poliza) soats.push({ clienteId: f.cliente_id, bien: f.bien_asegurado, obs: SOAT_TODAS ? f.obs_poliza : null, vence: f.ffin_poliza })
   }
+  const rtm = new Map<string, string>()
   // Lo que ya se consultó en el RUNT también cuenta como SOAT conocido de esa placa.
   if (NOVEDADES) {
     const placas = [...new Set([...vehiculos.flatMap((v) => placasDePoliza(v.bien, v.obs)), ...soloSoat.flatMap((v) => placasDeSoat(v.bien, v.obs))])]
-    for (const r of await listarRunt(placas)) if (r.soat_vence) soats.push({ clienteId: null, bien: r.placa, vence: r.soat_vence })
+    for (const r of await listarRunt(placas)) {
+      if (r.soat_vence) soats.push({ clienteId: null, bien: r.placa, vence: r.soat_vence })
+      if (SOAT_RTM && r.rtm_vence) rtm.set(r.placa, r.rtm_vence)
+    }
   }
-  return cruzarSoat(vehiculos, soats, h, soloSoat)
+  return cruzarSoat(vehiculos, soats, h, soloSoat, rtm)
 }

@@ -45,7 +45,7 @@ export default function TabVencimientos({ todas, filtros, hoy }: PropsTab) {
   const enVentana = useMemo(() => {
     const f = sinVentana ? { ...filtros, ffinRel: { sentido: 'siguiente' as const, n: 12, unidad: 'meses' as const } } : filtros
     return sinRepetidos(
-      filtrarTablero(todas, f, hoy)
+      filtrarTablero(todas, { ...f, recordatorios: true }, hoy)
         .filter((r) => r.ffin)
         .sort((a, b) => a.ffin!.getTime() - b.ffin!.getTime()),
     )

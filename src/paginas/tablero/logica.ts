@@ -4,7 +4,8 @@
 
 import { quitarRepetidos } from '@/datos/recordatoriosLogica'
 import { renovadasAutomaticamente, type PolizaClave } from '@/datos/vencimientosLogica'
-import { NOVEDADES } from '@/lib/novedades'
+import { NOVEDADES, SOAT_RTM } from '@/lib/novedades'
+import { esRecordatorioVacio } from '@/datos/soatRtmLogica'
 import { diasEntre, fmtFecha, sumarAnios } from '@/lib/fechas'
 import type { PolizaLista } from '@/lib/tipos'
 import { SIN_RANGO, enRango, esAnulada, type EstadoVigencia, type FilaReporte, type RangoFechas } from '@/paginas/reportes/calculos'
@@ -112,6 +113,8 @@ export interface FiltrosTablero {
   busqueda: string
   estado: EstadoVigencia
   incluirAnuladas: boolean
+  /** Los recordatorios de SOAT vacíos (sin número ni prima) no cuentan, salvo que se pidan. */
+  recordatorios: boolean
   /** Como el Power BI: con un rango de fecha de inicio activo, las pólizas sin fecha de inicio salen. Aquí se puede pedir sin rango. */
   soloConInicio: boolean
   /** Cómo se cargó la póliza ('sin' = las anteriores, sin dato). */
@@ -135,6 +138,7 @@ export const FILTROS_TABLERO_VACIOS: FiltrosTablero = {
   busqueda: '',
   estado: 'todas',
   incluirAnuladas: false,
+  recordatorios: false,
   soloConInicio: false,
   origen: 'todos',
 }
@@ -147,7 +151,7 @@ export function contarActivos(f: FiltrosTablero): number {
   return (
     (f.aseg.length ? 1 : 0) + (f.ramo.length ? 1 : 0) + (f.prod.length ? 1 : 0) + (f.asesor.length ? 1 : 0) + (f.cliente.length ? 1 : 0) +
     (f.anios.length || f.meses.length ? 1 : 0) + r(f.fini) + (f.ffinRel || r(f.ffinRango) ? 1 : 0) + r(f.fexp) + r(f.freg) +
-    (f.bien.trim() ? 1 : 0) + (f.busqueda.trim() ? 1 : 0) + (f.estado !== 'todas' ? 1 : 0) + (f.incluirAnuladas ? 1 : 0) + (f.soloConInicio ? 1 : 0) + (f.origen !== 'todos' ? 1 : 0)
+    (f.bien.trim() ? 1 : 0) + (f.busqueda.trim() ? 1 : 0) + (f.estado !== 'todas' ? 1 : 0) + (f.incluirAnuladas ? 1 : 0) + (f.soloConInicio ? 1 : 0) + (f.recordatorios ? 1 : 0) + (f.origen !== 'todos' ? 1 : 0)
   )
 }
 
@@ -182,6 +186,7 @@ export function filtrarTablero(filas: FilaReporte[], f: FiltrosTablero, hoy: Dat
   return filas.filter((r) => {
     const p = r.p
     if (!f.incluirAnuladas && esAnulada(p)) return false
+    if (SOAT_RTM && !f.recordatorios && esRecordatorioVacio(p)) return false
     for (const [d, set] of listas) if (!set.has(etiquetaDim(d, p))) return false
     if (anios.size || meses.size) {
       if (!r.fini) return false

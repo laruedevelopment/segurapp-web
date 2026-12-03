@@ -14,7 +14,7 @@ import { fmtEntero } from '@/paginas/dashboard/formato'
 import { prepararFilas, type EstadoVigencia } from '@/paginas/reportes/calculos'
 import { cn } from '@/lib/utils'
 import { useEstadoSesion } from '@/lib/estadoSesion'
-import { NOVEDADES } from '@/lib/novedades'
+import { NOVEDADES, SOAT_RTM } from '@/lib/novedades'
 import { FiltroAnioMes } from './FiltroAnioMes'
 import { FiltroFechas } from './FiltroFechas'
 import { FiltroMulti } from './FiltroMulti'
@@ -202,6 +202,12 @@ export default function Tablero() {
               <input type="checkbox" className="size-4 accent-navy" checked={filtros.soloConInicio} onChange={(e) => cambiar({ soloConInicio: e.target.checked })} />
               Solo con fecha de inicio
             </label>
+            {SOAT_RTM && (
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] text-ink-soft" title="Recordatorios de SOAT sin número ni prima: no son ventas. En la pestaña Vencimientos siempre salen.">
+                <input type="checkbox" className="size-4 accent-navy" checked={filtros.recordatorios} onChange={(e) => cambiar({ recordatorios: e.target.checked })} />
+                Contar recordatorios de SOAT
+              </label>
+            )}
           </div>
           {activos > 0 && (
             <Boton variante="fantasma" tamano="sm" className="ml-auto" onClick={limpiar}>

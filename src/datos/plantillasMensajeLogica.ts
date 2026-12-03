@@ -6,12 +6,16 @@ export const PLANTILLAS_ORIGINALES = {
 
 Le escribo para recordarle que el SOAT de {vehiculo} {cuando}.
 
+{rtm}
+
 Si le parece, con mucho gusto le ayudo a renovarlo a tiempo para que no se quede ni un día sin cobertura. ¿Lo coordinamos?
 
 {despedida}`,
   soat_vencido: `{saludo}. {presentacion}. Espero que se encuentre muy bien.
 
 Le escribo para recordarle que el SOAT de {vehiculo} {cuando}.
+
+{rtm}
 
 No quisiera que tenga un contratiempo en la vía, así que con mucho gusto le ayudo a ponerlo al día. Si ya lo renovó, cuénteme y actualizo mis datos.
 
@@ -76,6 +80,7 @@ export const VARIABLES = {
   asesor: 'El primer nombre de quien tiene la sesión abierta.',
   empresa: 'El nombre de la agencia.',
   despedida: 'La despedida según la hora: excelente día, excelente tarde o feliz noche.',
+  rtm: 'La frase de la revisión técnico-mecánica. Solo en mensajes de SOAT, y solo si el RUNT trajo la fecha.',
 }
 
 /** Nombre corto de cada variable, para mostrarla. */
@@ -95,6 +100,7 @@ export const NOMBRES_VARIABLE: Record<keyof typeof VARIABLES, string> = {
   asesor: 'Asesor',
   empresa: 'Agencia',
   despedida: 'Despedida',
+  rtm: 'Técnico-mecánica',
 }
 
 export type Variable = keyof typeof VARIABLES

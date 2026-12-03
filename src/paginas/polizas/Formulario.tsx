@@ -6,7 +6,9 @@
 // ./formulario/logica.ts y ./formulario/extraccion.ts, con sus pruebas.
 
 import { CargaEstimada } from '@/components/ui/progreso'
-import { NOVEDADES, RUNT_AL_GUARDAR } from '@/lib/novedades'
+import { aFecha, fmtFecha } from '@/lib/fechas'
+import { NOVEDADES, RUNT_AL_GUARDAR, SOAT_RTM } from '@/lib/novedades'
+import { buscarSoatDelCiclo } from '@/datos/soatExistente'
 import { consultarRuntAlGuardar } from '@/datos/runtAutomatico'
 import HistorialPoliza from './HistorialPoliza'
 import RuntDePoliza from './RuntDePoliza'
@@ -456,6 +458,20 @@ function FormularioPoliza({ polizaId, pendienteId, soatDe, soatFin, soatPlaca }:
     if (uid == null) {
       toast.error('No hay un usuario activo en sesión.')
       return
+    }
+
+    // Registrar un SOAT que esa placa ya tiene para el mismo ciclo crea un repetido: se confirma.
+    if (SOAT_RTM && polizaId == null) {
+      const otro = await buscarSoatDelCiclo({ ramo: ramo?.nombre_ramo, producto: producto?.nombre_prod, bien: actual.bien, fin: actual.fFin })
+      if (otro) {
+        const seguir = await confirmar({
+          titulo: 'Esa placa ya tiene un SOAT registrado',
+          mensaje: `El registro #${otro.id} (${otro.nombre_cliente ?? 'sin cliente'}) vence el ${fmtFecha(aFecha(otro.ffin_poliza))}. Si es el mismo, conviene editarlo en vez de crear otro.`,
+          confirmar: 'Guardar de todas formas',
+          cancelar: 'Revisar',
+        })
+        if (!seguir || !vivoRef.current) return
+      }
     }
 
     // Una póliza de cumplimiento cuyo texto habla de "seriedad" (de la oferta)

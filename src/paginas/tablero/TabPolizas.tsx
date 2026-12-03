@@ -16,12 +16,12 @@ import { mensajeAmigable } from '@/lib/errores'
 import { type FilaReporte } from '@/paginas/reportes/calculos'
 import { fmtEntero } from '@/paginas/dashboard/formato'
 import type { PropsTab } from './comun'
-import { filasHojaVencimientos, nombreHojaVencimientos, totales, valorDe } from './logica'
+import { filasHojaVencimientos, filtrarTablero, nombreHojaVencimientos, totales, valorDe } from './logica'
 
 const bienDe = (r: FilaReporte) => nombreBien(r.p.bien_asegurado, r.p.nombre_ramo, r.p.nombre_prod, r.p.obs_poliza) ?? ''
 
 /** Detalle de pólizas (la página "Detalle" del Power BI), con búsqueda, total y exportación a Excel. */
-export default function TabPolizas({ filas, filtros, hoy }: PropsTab) {
+export default function TabPolizas({ filas, todas, filtros, hoy }: PropsTab) {
   const navigate = useNavigate()
   const [exportando, setExportando] = useState(false)
   const t = useMemo(() => totales(filas), [filas])
@@ -53,7 +53,8 @@ export default function TabPolizas({ filas, filtros, hoy }: PropsTab) {
     await new Promise((r) => setTimeout(r, 50))
     try {
       const { descargarExcel } = await import('@/paginas/reportes/excel')
-      const porVencer = filasHojaVencimientos(filas, filtros, hoy)
+      // La hoja de vencimientos sí lleva los recordatorios.
+      const porVencer = filasHojaVencimientos(filtrarTablero(todas, { ...filtros, recordatorios: true }, hoy), filtros, hoy)
       descargarExcel(filas, NOVEDADES && filtros.ramo.length === 0 ? filtrarPorRamo(porVencer, marcas, (r) => r.p.nombre_ramo) : porVencer, hoy, nombreHojaVencimientos())
       toast.success('Excel generado correctamente.')
     } catch (e) {

@@ -6,6 +6,7 @@ import { contarPorEstado, type EstadoSoat } from '@/datos/soatLogica'
 import { useGestionRunt } from '@/datos/runtGestion'
 import { separarDescartados } from '@/datos/runtGestionLogica'
 import { guardarSesion } from '@/lib/estadoSesion'
+import { SOAT_RTM } from '@/lib/novedades'
 import { esAdmin, useSesion } from '@/lib/sesion'
 import { cn } from '@/lib/utils'
 
@@ -43,7 +44,7 @@ export default function TarjetaSoat() {
           <CarFront />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="font-semibold">SOAT</div>
+          <div className="font-semibold">{SOAT_RTM ? 'SOAT/RTM' : 'SOAT'}</div>
           <div className="text-[13px] text-ink-soft">
             {consulta.isError && !n ? 'No se pudo calcular; abra la pantalla de SOAT' : !n ? 'Revisando los vehículos…' : porAtender === 0 ? 'Nada por atender' : `${porAtender} por atender`}
           </div>
