@@ -48,3 +48,6 @@ export const SOAT_REPETIDOS: boolean = ES_AMBIENTE_PRUEBAS
  * Tablero sin recordatorios vacíos.
  */
 export const SOAT_RTM: boolean = ES_AMBIENTE_PRUEBAS
+
+/** En revisión: historial y ficha del RUNT de la póliza al final de la página (no en la barra fija) y ocultables. */
+export const SECCIONES_POLIZA: boolean = ES_AMBIENTE_PRUEBAS

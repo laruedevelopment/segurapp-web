@@ -7,7 +7,7 @@
 
 import { CargaEstimada } from '@/components/ui/progreso'
 import { aFecha, fmtFecha } from '@/lib/fechas'
-import { NOVEDADES, RUNT_AL_GUARDAR, SOAT_RTM } from '@/lib/novedades'
+import { NOVEDADES, RUNT_AL_GUARDAR, SECCIONES_POLIZA, SOAT_RTM } from '@/lib/novedades'
 import { buscarSoatDelCiclo } from '@/datos/soatExistente'
 import { consultarRuntAlGuardar } from '@/datos/runtAutomatico'
 import HistorialPoliza from './HistorialPoliza'
@@ -1255,6 +1255,12 @@ function FormularioPoliza({ polizaId, pendienteId, soatDe, soatFin, soatPlaca }:
         <SeccionTarjeta titulo="Observaciones" icono={<StickyNote />}>
           <AreaTexto rows={4} value={f.obs} onChange={(e) => set('obs', e.target.value)} placeholder="Observación" aria-label="Observación" />
         </SeccionTarjeta>
+
+        {/* Información de consulta: al final y cerrada, para que no tape el formulario. */}
+        {SECCIONES_POLIZA && ES_PRUEBAS && esEdicion && polizaId != null && f.nro.trim() && (
+          <HistorialPoliza polizaId={polizaId} nro={f.nro} asegId={f.asegId} ocultable />
+        )}
+        {SECCIONES_POLIZA && NOVEDADES && esEdicion && f.bien.trim() && <RuntDePoliza bien={f.bien} ocultable />}
       </Contenido>
 
       {/* Barra fija con el botón de guardar */}
@@ -1268,10 +1274,10 @@ function FormularioPoliza({ polizaId, pendienteId, soatDe, soatFin, soatPlaca }:
               </>
             )}
           </p>
-          {ES_PRUEBAS && esEdicion && polizaId != null && f.nro.trim() && (
+          {!SECCIONES_POLIZA && ES_PRUEBAS && esEdicion && polizaId != null && f.nro.trim() && (
             <HistorialPoliza polizaId={polizaId} nro={f.nro} asegId={f.asegId} />
           )}
-          {NOVEDADES && esEdicion && f.bien.trim() && <RuntDePoliza bien={f.bien} />}
+          {!SECCIONES_POLIZA && NOVEDADES && esEdicion && f.bien.trim() && <RuntDePoliza bien={f.bien} />}
           {intento && errores.length > 0 && (
             <button type="button" className="text-[13px] font-semibold text-danger underline-offset-2 hover:underline" onClick={() => irACampo(errores[0].campo)}>
               {errores.length === 1 ? '1 campo por revisar' : `${errores.length} campos por revisar`}

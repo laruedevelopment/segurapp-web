@@ -10,13 +10,16 @@ import { fmtDinero } from '@/lib/numeros'
 import { placasDePoliza } from '@/lib/placa'
 import type { PolizaLista } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
+import { Boton } from '@/components/ui/button'
+import { useSeccionAbierta } from './useSeccionAbierta'
 
 /**
  * Historial de una póliza: todas las filas con el mismo número base y aseguradora. Cada renovación es una
  * vigencia y cada anexo (por ejemplo, agregar un vehículo) cuelga de su vigencia. Arriba, los vehículos de la
  * vigencia más reciente. No se muestra si la póliza no tiene otras filas.
  */
-export default function HistorialPoliza({ polizaId, nro, asegId }: { polizaId: number; nro: string; asegId: number | null }) {
+export default function HistorialPoliza({ polizaId, nro, asegId, ocultable }: { polizaId: number; nro: string; asegId: number | null; ocultable?: boolean }) {
+  const [abierta, alternar] = useSeccionAbierta('historial')
   const nucleo = nucleoPoliza(nro)
   const consulta = useQuery({
     queryKey: ['polizas', 'historial', asegId, nucleo],
@@ -39,8 +42,16 @@ export default function HistorialPoliza({ polizaId, nro, asegId }: { polizaId: n
     <SeccionTarjeta
       titulo={`Historial de la póliza · ${vigencias.length} ${vigencias.length === 1 ? 'vigencia' : 'vigencias'}, ${grupo.length} ${grupo.length === 1 ? 'registro' : 'registros'}`}
       icono={<History />}
+      className={ocultable && !abierta ? '[&>div:first-child]:mb-0' : undefined}
+      acciones={
+        ocultable && (
+          <Boton variante="secundario" tamano="sm" aria-expanded={abierta} onClick={alternar}>
+            {abierta ? 'Ocultar' : 'Mostrar'}
+          </Boton>
+        )
+      }
     >
-      <div className="flex flex-col gap-3 p-4 text-[13px]">
+      <div className={cn('flex flex-col gap-3 p-4 text-[13px]', ocultable && !abierta && 'hidden')}>
         <div className="text-ink-soft">
           Número base <b className="num text-ink">{nucleo}</b>. Cada renovación es una vigencia; los anexos son los registros que comparten la misma vigencia.
         </div>
