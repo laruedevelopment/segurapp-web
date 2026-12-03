@@ -51,7 +51,7 @@ export default function BotonRunt({ polizaId, placa, ficha }: { polizaId: number
         ) : (
           <Boton variante="secundario" tamano="sm" onClick={() => setConfirmando(true)}>
             <Search />
-            {resultado ? 'Consultar de nuevo' : 'Consultar RUNT'}
+            {resultado ? 'Consultar RUNT de nuevo' : 'Consultar RUNT'}
           </Boton>
         )}
       </div>

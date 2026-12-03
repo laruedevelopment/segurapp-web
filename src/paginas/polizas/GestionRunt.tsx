@@ -94,7 +94,7 @@ export default function GestionRunt({ f, ficha, gestion }: { f: FilaSoat; ficha:
               <UserRoundSearch /> Es de otro propietario
             </Boton>
             <Link to={`/polizas/${f.vehiculo.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-[10px] px-2 text-[13px] font-semibold text-navy hover:bg-muted [&_svg]:size-3.5">
-              <Pencil /> Corregir póliza
+              <Pencil /> Corregir registro
             </Link>
           </>
         )}
