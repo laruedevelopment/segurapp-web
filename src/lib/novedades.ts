@@ -1,5 +1,3 @@
-import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
-
 /**
  * Cambios de diciembre 2026: menú unificado en el Tablero, búsquedas que se conservan,
  * recordatorios de SOAT sin repetir, Excel e impresión de vencimientos y consulta del RUNT.
@@ -37,17 +35,17 @@ export const TEXTOS_RUNT: boolean = true
  */
 export const SOAT_TODAS: boolean = true
 
-/** En revisión: el resultado de consultar el RUNT en SOAT queda en una ventana hasta cerrarla. */
-export const RESULTADO_RUNT: boolean = ES_AMBIENTE_PRUEBAS
+/** Publicado: el resultado de consultar el RUNT en SOAT queda en una ventana hasta cerrarla. */
+export const RESULTADO_RUNT: boolean = true
 
-/** En revisión: pantalla para depurar los recordatorios de SOAT repetidos. */
-export const SOAT_REPETIDOS: boolean = ES_AMBIENTE_PRUEBAS
+/** Publicado: pantalla para depurar los recordatorios de SOAT repetidos. */
+export const SOAT_REPETIDOS: boolean = true
 
 /**
- * En revisión: SOAT/RTM (técnico-mecánica junto al SOAT), aviso al registrar un SOAT repetido y
+ * Publicado: SOAT/RTM (técnico-mecánica junto al SOAT), aviso al registrar un SOAT repetido y
  * Tablero sin recordatorios vacíos.
  */
-export const SOAT_RTM: boolean = ES_AMBIENTE_PRUEBAS
+export const SOAT_RTM: boolean = true
 
-/** En revisión: historial y ficha del RUNT de la póliza al final de la página (no en la barra fija) y ocultables. */
-export const SECCIONES_POLIZA: boolean = ES_AMBIENTE_PRUEBAS
+/** Publicado: historial y ficha del RUNT de la póliza al final de la página (no en la barra fija) y ocultables. */
+export const SECCIONES_POLIZA: boolean = true
