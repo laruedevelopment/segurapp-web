@@ -39,3 +39,6 @@ export const SOAT_TODAS: boolean = true
 
 /** En revisión: el resultado de consultar el RUNT en SOAT queda en una ventana hasta cerrarla. */
 export const RESULTADO_RUNT: boolean = ES_AMBIENTE_PRUEBAS
+
+/** En revisión: pantalla para depurar los recordatorios de SOAT repetidos. */
+export const SOAT_REPETIDOS: boolean = ES_AMBIENTE_PRUEBAS

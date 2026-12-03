@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import type { RouteObject } from 'react-router'
 import { Diferida } from '@/components/layout/guardas'
+import { SOAT_REPETIDOS } from '@/lib/novedades'
 
 const Lista = lazy(() => import('./Lista'))
 const Formulario = lazy(() => import('./Formulario'))
@@ -8,6 +9,7 @@ const Pendientes = lazy(() => import('./Pendientes'))
 const CargaMasiva = lazy(() => import('./CargaMasiva'))
 const Duplicadas = lazy(() => import('./Duplicadas'))
 const SoatVehiculos = lazy(() => import('./SoatVehiculos'))
+const SoatRepetidos = lazy(() => import('./SoatRepetidos'))
 const Vencimientos = lazy(() => import('./Vencimientos'))
 const ComisionesRevisar = lazy(() => import('./ComisionesRevisar'))
 const EliminacionesPendientes = lazy(() => import('./EliminacionesPendientes'))
@@ -23,6 +25,7 @@ export const rutasPolizas: RouteObject[] = [
   { path: 'polizas/duplicadas', element: <Diferida><Duplicadas /></Diferida> },
   { path: 'polizas/vencimientos', element: <Diferida><Vencimientos /></Diferida> },
   { path: 'polizas/soat', element: <Diferida><SoatVehiculos /></Diferida> },
+  ...(SOAT_REPETIDOS ? [{ path: 'polizas/soat/repetidos', element: <Diferida><SoatRepetidos /></Diferida> }] : []),
   { path: 'polizas/comisiones-revisar', element: <Diferida><ComisionesRevisar /></Diferida> },
   // Bandeja del administrador (la pantalla y la base exigen el rol A).
   { path: 'polizas/eliminaciones', element: <Diferida><EliminacionesPendientes /></Diferida> },

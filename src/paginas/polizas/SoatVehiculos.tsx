@@ -2,7 +2,7 @@ import { useEstadoSesion } from '@/lib/estadoSesion'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, FileSpreadsheet, FilterX, MessageCircle, Phone, Plus, RefreshCw, X } from 'lucide-react'
+import { CheckCircle2, CopyCheck, FileSpreadsheet, FilterX, MessageCircle, Phone, Plus, RefreshCw, X } from 'lucide-react'
 import { Contenido, EncabezadoPagina } from '@/components/layout/AppShell'
 import { Cargando, Chip, Etiqueta, MensajeError, Tarjeta, Vacio } from '@/components/ui/basicos'
 import { Boton } from '@/components/ui/button'
@@ -13,7 +13,7 @@ import { primerTelefono, telefonoWhatsapp, textoDias } from '@/datos/vencimiento
 import { causaAmigable } from '@/lib/errores'
 import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
 import { esAdmin, useSesion } from '@/lib/sesion'
-import { EN_REVISION, EXCEL_SOAT, NOVEDADES, RESULTADO_RUNT, SOAT_TODAS, VISTA_AMPLIA } from '@/lib/novedades'
+import { EN_REVISION, EXCEL_SOAT, NOVEDADES, RESULTADO_RUNT, SOAT_REPETIDOS, SOAT_TODAS, VISTA_AMPLIA } from '@/lib/novedades'
 import { CasillaTactil } from '@/components/ui/campos'
 import { toast } from 'sonner'
 import { aLineaSoat } from './soatLineas'
@@ -238,9 +238,16 @@ export default function SoatVehiculos() {
         subtitulo={SOAT_TODAS ? 'Todas las placas aseguradas o con SOAT registrado, y el estado de su SOAT' : 'Vehículos con póliza vigente (livianos y pesados) y el estado de su SOAT'}
         volver="/"
         acciones={
+          <>
+          {SOAT_REPETIDOS && (
+            <Link to="/polizas/soat/repetidos" className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-line-strong px-3 text-[13px] font-semibold text-navy hover:bg-muted">
+              <CopyCheck className="size-4" /> SOAT repetidos
+            </Link>
+          )}
           <Boton variante="fantasma" tamano="icono" title="Recargar" onClick={() => void consulta.refetch()} disabled={consulta.isFetching}>
             <RefreshCw className={consulta.isFetching ? 'animate-spin' : ''} />
           </Boton>
+          </>
         }
       />
       <Contenido className={cn('flex flex-col gap-3', !VISTA_AMPLIA && 'max-w-4xl')}>
