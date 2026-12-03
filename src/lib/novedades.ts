@@ -1,5 +1,3 @@
-import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
-
 /**
  * Cambios de diciembre 2026: menú unificado en el Tablero, búsquedas que se conservan,
  * recordatorios de SOAT sin repetir, Excel e impresión de vencimientos y consulta del RUNT.
@@ -52,5 +50,5 @@ export const SOAT_RTM: boolean = true
 /** Publicado: historial y ficha del RUNT de la póliza al final de la página (no en la barra fija) y ocultables. */
 export const SECCIONES_POLIZA: boolean = true
 
-/** En revisión: las técnico-mecánicas por vencer salen en la lista de Vencimientos. */
-export const RTM_EN_VENCIMIENTOS: boolean = ES_AMBIENTE_PRUEBAS
+/** Publicado: las técnico-mecánicas por vencer salen en la lista de Vencimientos (ramo sin marcar). */
+export const RTM_EN_VENCIMIENTOS: boolean = true

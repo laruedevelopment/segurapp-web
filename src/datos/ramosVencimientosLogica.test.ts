@@ -15,6 +15,10 @@ describe('ramos en vencimientos', () => {
   it('lista cumplimiento de primero y luego por cantidad', () => {
     expect(ramosDe(filas, de).map((x) => [x.nombre, x.n])).toEqual([['CUMPLIMIENTO', 1], ['LIVIANOS', 2], ['HOGAR', 1], ['Sin ramo', 1]])
   })
+  it('la técnico-mecánica arranca sin marcar', () => {
+    expect(ramoVisible({}, 'TÉCNICO-MECÁNICA')).toBe(false)
+    expect(ramoVisible({ 'TÉCNICO-MECÁNICA': true }, 'TÉCNICO-MECÁNICA')).toBe(true)
+  })
   it('todos y ninguno', () => {
     const ramos = ramosDe(filas, de)
     expect(filtrarPorRamo(filas, marcarTodos(ramos, true), de)).toHaveLength(5)

@@ -1,5 +1,5 @@
 import { Square, SquareCheck } from 'lucide-react'
-import { apagadoPorDefecto, marcarTodos, ramoVisible, type MarcasRamo } from '@/datos/ramosVencimientosLogica'
+import { marcarTodos, ramoVisible, type MarcasRamo } from '@/datos/ramosVencimientosLogica'
 import { useEstadoSesion } from '@/lib/estadoSesion'
 import { cn } from '@/lib/utils'
 
@@ -10,7 +10,7 @@ export function FiltroRamos({ ramos, marcas, onCambio }: { ramos: { nombre: stri
   if (ramos.length === 0) return null
   const ocultos = ramos.filter((r) => !ramoVisible(marcas, r.nombre))
   const nOcultas = ocultos.reduce((s, r) => s + r.n, 0)
-  const soloCumplimiento = ocultos.length > 0 && ocultos.every((r) => apagadoPorDefecto(r.nombre))
+  const soloCumplimiento = ocultos.length > 0 && ocultos.every((r) => /CUMPLIMIENTO/i.test(r.nombre))
   const enlace = 'text-[12.5px] font-semibold text-navy underline-offset-2 hover:underline'
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Ramos que se muestran">
