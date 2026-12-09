@@ -27,6 +27,20 @@ Estamos pendientes de que {vehiculo} esté protegido y no tengo registrada la fe
 Si necesita expedirlo, con mucho gusto le colaboro.
 
 {despedida}`,
+  rtm_por_vencer: `{saludo}. {presentacion}. Espero que se encuentre muy bien.
+
+Le escribo para recordarle que la revisión técnico-mecánica de {vehiculo} {cuando}.
+
+Le aviso con tiempo para que la pueda programar sin afanes. Si le puedo ayudar en algo, cuente conmigo.
+
+{despedida}`,
+  rtm_vencido: `{saludo}. {presentacion}. Espero que se encuentre muy bien.
+
+Le escribo para recordarle que la revisión técnico-mecánica de {vehiculo} {cuando}.
+
+Para que no tenga contratiempos en la vía, le recomiendo hacerla pronto. Si ya la hizo, cuénteme y actualizo mis datos.
+
+{despedida}`,
   seguro_por_vencer: `{saludo}. {presentacion}. Espero que se encuentre muy bien.
 
 Le escribo para recordarle que {seguro} {cuando}.
@@ -59,6 +73,8 @@ export const NOMBRES_PLANTILLA: Record<ClavePlantilla, string> = {
   soat_por_vencer: 'SOAT por vencer',
   soat_vencido: 'SOAT vencido',
   soat_sin_fecha: 'SOAT sin fecha registrada',
+  rtm_por_vencer: 'Técnico-mecánica por vencer',
+  rtm_vencido: 'Técnico-mecánica vencida',
   seguro_por_vencer: 'Seguro por vencer',
   seguro_vencido: 'Seguro vencido',
 }

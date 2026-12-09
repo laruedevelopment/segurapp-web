@@ -133,7 +133,7 @@ function Fila({ v, marcada, onMarcar, rtmVence }: { v: Vencimiento; marcada: boo
               <span className="inline-flex h-9 items-center px-2 text-[12px] text-ink-soft">Sin teléfono</span>
             )}
             {v.rtm && (
-              <MensajeCliente cliente={v.nombreCliente} telefono={v.telCliente} redactar={(r, ahora) => mensajeRtm({ cliente: v.nombreCliente, placa: v.bien ?? '', vence: v.vence, dias: v.dias }, r, ahora)} />
+              <MensajeCliente cliente={v.nombreCliente} telefono={v.telCliente} redactar={(r, ahora, t) => mensajeRtm({ cliente: v.nombreCliente, placa: v.bien ?? '', vence: v.vence, dias: v.dias }, r, ahora, t)} />
             )}
             {EN_REVISION && !v.rtm && admiteMensaje(v.nombreRamo, v.nombreProd) && (
               <MensajeCliente

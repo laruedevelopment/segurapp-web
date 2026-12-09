@@ -1,3 +1,5 @@
+import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
+
 /**
  * Cambios de diciembre 2026: menú unificado en el Tablero, búsquedas que se conservan,
  * recordatorios de SOAT sin repetir, Excel e impresión de vencimientos y consulta del RUNT.
@@ -55,3 +57,6 @@ export const RTM_EN_VENCIMIENTOS: boolean = true
 
 /** Publicado: cualquier usuario puede descartar vehículos y recordatorios (en SOAT/RTM y Vencimientos). */
 export const DESCARTAR_TODOS: boolean = true
+
+/** En revisión: editar desde Mensajes el texto de la técnico-mecánica. */
+export const RTM_EDITABLE: boolean = ES_AMBIENTE_PRUEBAS

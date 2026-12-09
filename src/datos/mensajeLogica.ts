@@ -118,15 +118,14 @@ export function mensajeSoat(d: DatosSoat, remitente: Remitente, ahora: Date, pla
 }
 
 /** Aviso de la revisión técnico-mecánica de un vehículo. */
-export function mensajeRtm(d: { cliente: string | null; placa: string; vence: string; dias: number }, remitente: Remitente, ahora: Date): string {
-  const cierre =
-    d.dias < 0
-      ? 'Para que no tenga contratiempos en la vía, le recomiendo hacerla pronto. Si ya la hizo, cuénteme y actualizo mis datos.'
-      : 'Le aviso con tiempo para que la pueda programar sin afanes. Si le puedo ayudar en algo, cuente conmigo.'
-  return rellenar(`{saludo}. {presentacion}. Espero que se encuentre muy bien.\n\nLe escribo para recordarle que la revisión técnico-mecánica de {vehiculo} {cuando}.\n\n${cierre}\n\n{despedida}`, {
+export function mensajeRtm(d: { cliente: string | null; placa: string; vence: string; dias: number }, remitente: Remitente, ahora: Date, plantillas: Plantillas = PLANTILLAS_ORIGINALES): string {
+  return rellenar(plantillas[d.dias < 0 ? 'rtm_vencido' : 'rtm_por_vencer'], {
     ...valoresComunes(d.cliente, remitente, ahora),
     vehiculo: `su vehículo ${placas(d.placa ? [d.placa] : [])}`.trim(),
+    placa: d.placa,
     cuando: cuandoVence(d.vence, d.dias),
+    fecha: fechaLarga(d.vence),
+    dias: String(Math.abs(d.dias)),
   })
 }
 
