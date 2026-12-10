@@ -27,6 +27,12 @@ describe('SARLAFT', () => {
     expect(datosParaGuardar({ es_sarlaft: true, nombres: 'ANA', cargo: '', es_pep: false })).toEqual({ nombres: 'ANA', es_pep: false })
     expect(nombreDe({ nombres: 'ana maría', primer_apellido: 'ruiz', segundo_apellido: null })).toBe('ANA MARÍA RUIZ')
   })
+  it('guarda los cuadros sin filas vacías y avisa si falta el detalle', () => {
+    expect(datosParaGuardar({ productos_extranjero: [{ entidad: 'BANCO' }, { entidad: ' ' }], personas_pep: [] })).toEqual({ productos_extranjero: [{ entidad: 'BANCO' }] })
+    const a = avisosSarlaft({ operaciones_internacionales: true, es_pep: true }).join(' ')
+    expect(a).toMatch(/operaciones internacionales/)
+    expect(a).toMatch(/falta el anexo/)
+  })
   it('solo acepta enlaces https', () => {
     expect(enlaceValido('')).toBe(true)
     expect(enlaceValido('https://drive.google.com/file/d/1/view')).toBe(true)

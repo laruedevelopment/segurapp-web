@@ -130,7 +130,8 @@ async function funcion(nombre: string, cuerpo: string | null = null): Promise<un
     return {
       es_sarlaft: true, persona_juridica: false, fecha_diligenciamiento: iso(suma(hoy(), -30)), aseguradora: 'ASEGURADORA DEMO', nombres: 'PERSONA', primer_apellido: 'DE', segundo_apellido: 'EJEMPLO',
       tipo_documento: 'CC', numero_documento: String(c?.doc_cliente ?? '1000000'), direccion: 'CALLE 1 # 2-3', ciudad: 'CIUDAD DEMO', ocupacion: 'INDEPENDIENTE', ciiu: '6',
-      ingresos_mensuales: 4000000, egresos_mensuales: 2500000, activos: 60000000, pasivos: 20000000, es_pep: false, firmado: true, campos_dudosos: ['direccion'],
+      ingresos_mensuales: 4000000, egresos_mensuales: 2500000, activos: 60000000, pasivos: 20000000, es_pep: false, firmado: true, autoriza_datos: true, operaciones_internacionales: true, tipos_operaciones: 'INVERSIONES', campos_dudosos: ['direccion'],
+      productos_extranjero: [{ tipo_producto: 'CUENTA DE AHORROS', entidad: 'BANCO DEMO', monto: '1.000', moneda: 'USD', pais: 'PAÍS DEMO' }],
     }
   }
   if (nombre === 'consultar-runt') {

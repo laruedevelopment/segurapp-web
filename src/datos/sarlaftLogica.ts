@@ -2,7 +2,8 @@
 // muestran sus datos. La norma pide actualizar máximo cada 3 años (cada año si es de alto riesgo).
 
 export type ValorDato = string | number | boolean | null
-export type DatosSarlaft = Record<string, ValorDato>
+export type FilaSarlaft = Record<string, string>
+export type DatosSarlaft = Record<string, ValorDato | FilaSarlaft[]>
 
 export interface ResumenSarlaft {
   id: number
@@ -60,7 +61,16 @@ export interface CampoSarlaft {
   t?: TipoCampo
 }
 
-export const SECCIONES: { titulo: string; campos: CampoSarlaft[] }[] = [
+export interface TablaSarlaft {
+  c: string
+  e: string
+  columnas: CampoSarlaft[]
+}
+
+const col = (c: string, e: string): CampoSarlaft => ({ c, e })
+const DOC = [col('tipo_documento', 'Tipo de documento'), col('numero_documento', 'Número de documento')]
+
+export const SECCIONES: { titulo: string; campos: CampoSarlaft[]; tablas?: TablaSarlaft[] }[] = [
   {
     titulo: 'Identificación',
     campos: [
@@ -74,15 +84,19 @@ export const SECCIONES: { titulo: string; campos: CampoSarlaft[] }[] = [
   {
     titulo: 'Contacto',
     campos: [
-      { c: 'direccion', e: 'Dirección' }, { c: 'ciudad', e: 'Ciudad' }, { c: 'departamento', e: 'Departamento' },
-      { c: 'celular', e: 'Celular' }, { c: 'telefono', e: 'Teléfono' }, { c: 'correo', e: 'Correo' },
+      { c: 'direccion', e: 'Dirección' }, { c: 'ciudad', e: 'Ciudad' }, { c: 'departamento', e: 'Departamento' }, { c: 'pais', e: 'País' },
+      { c: 'celular', e: 'Celular' }, { c: 'telefono', e: 'Teléfono' }, { c: 'correo', e: 'Correo' }, { c: 'correo_facturacion', e: 'Correo de facturación' },
     ],
   },
   {
     titulo: 'Actividad',
     campos: [
-      { c: 'ocupacion', e: 'Ocupación' }, { c: 'profesion', e: 'Profesión' }, { c: 'tipo_actividad', e: 'Tipo de actividad' }, { c: 'ciiu', e: 'Código CIIU' },
-      { c: 'empresa', e: 'Empresa' }, { c: 'cargo', e: 'Cargo' }, { c: 'direccion_oficina', e: 'Dirección de oficina' },
+      { c: 'ocupacion', e: 'Ocupación' }, { c: 'profesion', e: 'Profesión' }, { c: 'tipo_actividad', e: 'Tipo de actividad' },
+      { c: 'actividad_secundaria', e: 'Actividad secundaria' }, { c: 'actividad_principal', e: 'Actividad económica principal' }, { c: 'ciiu', e: 'Código CIIU' },
+      { c: 'sector', e: 'Sector' }, { c: 'productos_servicios', e: 'Productos o servicios que vende' },
+      { c: 'empresa', e: 'Empresa' }, { c: 'area', e: 'Área' }, { c: 'cargo', e: 'Cargo' },
+      { c: 'direccion_oficina', e: 'Dirección de oficina' }, { c: 'ciudad_oficina', e: 'Ciudad de oficina' }, { c: 'departamento_oficina', e: 'Departamento de oficina' },
+      { c: 'telefono_oficina', e: 'Teléfono de oficina' }, { c: 'correo_laboral', e: 'Correo laboral' },
     ],
   },
   {
@@ -94,23 +108,82 @@ export const SECCIONES: { titulo: string; campos: CampoSarlaft[] }[] = [
     ],
   },
   {
-    titulo: 'Declaraciones',
+    titulo: 'Impuestos',
     campos: [
-      { c: 'es_pep', e: 'Persona expuesta políticamente', t: 'sino' }, { c: 'vinculo_pep', e: 'Vínculo con una persona expuesta', t: 'sino' },
-      { c: 'recursos_publicos', e: 'Maneja recursos públicos', t: 'sino' }, { c: 'operaciones_internacionales', e: 'Operaciones internacionales', t: 'sino' },
-      { c: 'obligaciones_otros_paises', e: 'Obligaciones tributarias en otros países', t: 'sino' }, { c: 'autoriza_comercial', e: 'Autoriza uso comercial de sus datos', t: 'sino' },
-      { c: 'firmado', e: 'Formulario firmado', t: 'sino' },
+      { c: 'responsable_iva', e: 'Responsable de IVA', t: 'sino' }, { c: 'responsable_rut', e: 'Responsable en el RUT', t: 'sino' },
+      { c: 'responsabilidad_rut', e: 'Responsabilidades RUT' }, { c: 'correo_dian', e: 'Correo registrado en la DIAN' },
+      { c: 'obligaciones_otros_paises', e: 'Obligaciones tributarias en otros países', t: 'sino' }, { c: 'detalle_obligaciones_otros_paises', e: 'En qué países' },
+    ],
+  },
+  {
+    titulo: 'Moneda extranjera',
+    campos: [
+      { c: 'operaciones_internacionales', e: 'Realiza operaciones internacionales', t: 'sino' }, { c: 'tipos_operaciones', e: 'Qué operaciones' },
+    ],
+    tablas: [
+      {
+        c: 'productos_extranjero', e: 'Productos en moneda extranjera',
+        columnas: [
+          col('tipo_producto', 'Tipo de producto'), col('numero_producto', 'Identificación o número'), col('entidad', 'Entidad'),
+          col('monto', 'Monto'), col('moneda', 'Moneda'), col('pais', 'País'), col('ciudad', 'Ciudad'),
+        ],
+      },
+    ],
+  },
+  {
+    titulo: 'Personas expuestas políticamente',
+    campos: [
+      { c: 'es_pep', e: 'Es persona expuesta políticamente', t: 'sino' }, { c: 'vinculo_pep', e: 'Vínculo con una persona expuesta', t: 'sino' },
+      { c: 'recursos_publicos', e: 'Maneja recursos públicos', t: 'sino' }, { c: 'detalle_recursos_publicos', e: 'Cuáles recursos públicos' },
+    ],
+    tablas: [
+      {
+        c: 'personas_pep', e: 'Personas expuestas relacionadas',
+        columnas: [
+          col('vinculo', 'Vínculo'), col('tipo_pep', 'Tipo de PEP'), col('nombre', 'Nombre'), ...DOC, col('nacionalidad', 'Nacionalidad'),
+          col('entidad', 'Entidad'), col('cargo', 'Cargo'), col('fecha_vinculacion', 'Vinculación'), col('fecha_desvinculacion', 'Desvinculación'),
+          col('cuentas_exterior', 'Cuentas en otros países'),
+        ],
+      },
+      {
+        c: 'vinculados_pep', e: 'Vinculados a la persona expuesta',
+        columnas: [col('nombre_pep', 'Persona expuesta'), col('vinculo', 'Vínculo'), col('nombre', 'Nombre o razón social'), ...DOC, col('nacionalidad', 'Nacionalidad')],
+      },
+    ],
+  },
+  {
+    titulo: 'Asegurados o beneficiarios distintos del tomador',
+    campos: [],
+    tablas: [
+      {
+        c: 'asegurados_beneficiarios', e: 'Asegurados o beneficiarios',
+        columnas: [col('nombre', 'Nombre o razón social'), ...DOC, col('pep', 'PEP o vinculado'), col('obligaciones_otros_paises', 'Obligaciones en otros países')],
+      },
+    ],
+  },
+  {
+    titulo: 'Autorizaciones y firma',
+    campos: [
+      { c: 'firmado', e: 'Formulario firmado', t: 'sino' }, { c: 'autoriza_datos', e: 'Autoriza el tratamiento de datos', t: 'sino' },
+      { c: 'autoriza_comercial', e: 'Autoriza uso comercial de sus datos', t: 'sino' }, { c: 'autoriza_gremios', e: 'Autoriza a Fasecolda, Inverfas e INIF', t: 'sino' },
+      { c: 'intermediario_autorizado', e: 'Intermediario autorizado' }, { c: 'canales_no_contactar', e: 'No quiere ser contactado por' },
     ],
   },
   {
     titulo: 'Sobre el formulario',
     campos: [
-      { c: 'ciudad_diligenciamiento', e: 'Ciudad donde se llenó' }, { c: 'tipo_solicitud', e: 'Tipo de solicitud' }, { c: 'clase_vinculacion', e: 'Clase de vinculación' },
+      { c: 'tipo_solicitud', e: 'Tipo de solicitud' }, { c: 'clase_vinculacion', e: 'Clase de vinculación' }, { c: 'formato', e: 'Versión del formato' },
+      { c: 'numero_formulario', e: 'Número de formulario' }, { c: 'ciudad_diligenciamiento', e: 'Ciudad donde se llenó' }, { c: 'sucursal', e: 'Sucursal' },
+      { c: 'fecha_verificacion', e: 'Fecha de verificación', t: 'fecha' }, { c: 'verificado_por', e: 'Verificado por' }, { c: 'observaciones_verificacion', e: 'Observaciones de la verificación' },
     ],
   },
 ]
 
-const vacio = (v: ValorDato | undefined) => v == null || v === ''
+/** Las filas guardadas de un cuadro (vacío si no hay). */
+export const filasDe = (d: DatosSarlaft, c: string): FilaSarlaft[] => (Array.isArray(d[c]) ? d[c] : [])
+const conDato = (f: FilaSarlaft) => Object.values(f).some((v) => v.trim() !== '')
+
+const vacio = (v: DatosSarlaft[string] | undefined) => v == null || v === ''
 
 /** Cosas que conviene revisar o completar con el cliente. */
 export function avisosSarlaft(d: DatosSarlaft): string[] {
@@ -129,6 +202,12 @@ export function avisosSarlaft(d: DatosSarlaft): string[] {
     if (vacio(n)) r.push('El patrimonio está sin llenar.')
     else if (n !== a - p) r.push('El patrimonio no coincide con activos menos pasivos.')
   }
+  if (d.operaciones_internacionales === true && vacio(d.tipos_operaciones) && !filasDe(d, 'productos_extranjero').some(conDato)) {
+    r.push('Marcó operaciones internacionales y no hay detalle de cuáles.')
+  }
+  if ((d.es_pep === true || d.vinculo_pep === true) && !filasDe(d, 'personas_pep').some(conDato)) {
+    r.push('Marcó relación con una persona expuesta políticamente y falta el anexo.')
+  }
   return r
 }
 
@@ -136,8 +215,12 @@ export const nombreDe = (d: DatosSarlaft) => [d.nombres, d.primer_apellido, d.se
 
 /** Los datos del formulario que se guardan (sin las marcas propias de la lectura). */
 export function datosParaGuardar(d: DatosSarlaft): DatosSarlaft {
-  const claves = new Set(SECCIONES.flatMap((s) => s.campos.map((c) => c.c)))
-  return Object.fromEntries(Object.entries(d).filter(([k, v]) => claves.has(k) && !vacio(v)))
+  const claves = new Set(SECCIONES.flatMap((s) => [...s.campos, ...(s.tablas ?? [])].map((c) => c.c)))
+  return Object.fromEntries(
+    Object.entries(d)
+      .map(([k, v]) => [k, Array.isArray(v) ? v.filter(conDato) : v] as const)
+      .filter(([k, v]) => claves.has(k) && !vacio(v) && !(Array.isArray(v) && !v.length)),
+  )
 }
 
 /** El enlace al archivo debe ser una dirección https; vacío también vale. */

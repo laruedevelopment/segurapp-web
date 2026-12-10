@@ -6,7 +6,7 @@ import { Boton } from '@/components/ui/button'
 import { Campo, Input, InputNumero, SelectorSimple } from '@/components/ui/campos'
 import { Dialogo } from '@/components/ui/dialogo'
 import { CLAVE_SARLAFT, clientesPorDocumento, guardarSarlaft } from '@/datos/sarlaft'
-import { avisosSarlaft, datosParaGuardar, enlaceValido, nombreDe, SECCIONES, type CampoSarlaft, type DatosSarlaft, type ValorDato } from '@/datos/sarlaftLogica'
+import { avisosSarlaft, datosParaGuardar, enlaceValido, filasDe, nombreDe, SECCIONES, type CampoSarlaft, type DatosSarlaft, type FilaSarlaft, type TablaSarlaft, type ValorDato } from '@/datos/sarlaftLogica'
 import { causaAmigable } from '@/lib/errores'
 import { aISO, hoy } from '@/lib/fechas'
 import { normalizarAlfanumerico } from '@/lib/filtros'
@@ -28,6 +28,29 @@ function Control({ campo, valor, onCambio }: { campo: CampoSarlaft; valor: Valor
     return <InputNumero valor={typeof valor === 'number' ? valor : null} onCambio={onCambio} maxDecimales={0} permitirNegativos={campo.c === 'patrimonio'} prefijo={campo.t === 'dinero' ? '$' : undefined} />
   }
   return <Input type={campo.t === 'fecha' ? 'date' : 'text'} maxLength={200} value={String(valor ?? '')} onChange={(e) => onCambio(e.target.value)} />
+}
+
+/** Un cuadro de varias filas: se corrige, se quita o se agrega fila por fila. */
+function Tabla({ tabla, filas, dudosa, onCambio }: { tabla: TablaSarlaft; filas: FilaSarlaft[]; dudosa: boolean; onCambio: (f: FilaSarlaft[]) => void }) {
+  return (
+    <div className={cn('flex flex-col gap-2', dudosa && 'rounded-lg ring-2 ring-warning')}>
+      {filas.map((f, i) => (
+        <div key={i} className="grid gap-3 rounded-lg border border-line-strong p-3 sm:grid-cols-3">
+          {tabla.columnas.map((c) => (
+            <Campo key={c.c} etiqueta={c.e}>
+              <Input maxLength={100} value={f[c.c] ?? ''} onChange={(e) => onCambio(filas.map((x, j) => (j === i ? { ...x, [c.c]: e.target.value } : x)))} />
+            </Campo>
+          ))}
+          <Boton tamano="sm" variante="fantasma" className="self-end justify-self-start" onClick={() => onCambio(filas.filter((_, j) => j !== i))}>Quitar fila</Boton>
+        </div>
+      ))}
+      {filas.length < 8 && (
+        <Boton tamano="sm" variante="fantasma" className="self-start" onClick={() => onCambio([...filas, {}])}>
+          Agregar a: {tabla.e.toLocaleLowerCase('es')}
+        </Boton>
+      )}
+    </div>
+  )
 }
 
 /** Lo que leyó la IA, para corregirlo antes de guardar. */
@@ -115,13 +138,16 @@ export default function RevisarSarlaft({ lectura, onCerrar }: { lectura: Record<
         {SECCIONES.map((s) => (
           <fieldset key={s.titulo} className="flex flex-col gap-2">
             <legend className="mb-1 text-[14px] font-bold">{s.titulo}</legend>
-            <div className="grid gap-3 sm:grid-cols-3">
+            {s.campos.length > 0 && <div className="grid gap-3 sm:grid-cols-3">
               {s.campos.map((c) => (
                 <Campo key={c.c} etiqueta={c.e} className={cn(dudosos.has(c.c) && 'rounded-lg ring-2 ring-warning')}>
-                  <Control campo={c} valor={datos[c.c] ?? null} onCambio={(v) => setDatos((d) => ({ ...d, [c.c]: v }))} />
+                  <Control campo={c} valor={(datos[c.c] ?? null) as ValorDato} onCambio={(v) => setDatos((d) => ({ ...d, [c.c]: v }))} />
                 </Campo>
               ))}
-            </div>
+            </div>}
+            {s.tablas?.map((t) => (
+              <Tabla key={t.c} tabla={t} filas={filasDe(datos, t.c)} dudosa={dudosos.has(t.c)} onCambio={(f) => setDatos((d) => ({ ...d, [t.c]: f }))} />
+            ))}
           </fieldset>
         ))}
       </div>

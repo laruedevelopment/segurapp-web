@@ -11,7 +11,7 @@ import { useConfirmar } from '@/components/ui/dialogo'
 import { useNivel } from '@/datos/permisos'
 import { listarPolizasDeCliente } from '@/datos/polizas'
 import { anularSarlaft, CLAVE_SARLAFT, clientesPorDocumento, guardarEnlaceSarlaft, historialSarlaft } from '@/datos/sarlaft'
-import { avisosSarlaft, enlaceValido, ESTADOS, estadoSarlaft, SECCIONES, type CampoSarlaft, type Sarlaft, type ValorDato } from '@/datos/sarlaftLogica'
+import { avisosSarlaft, enlaceValido, ESTADOS, estadoSarlaft, filasDe, SECCIONES, type CampoSarlaft, type Sarlaft, type ValorDato } from '@/datos/sarlaftLogica'
 import { causaAmigable, mensajeAmigable } from '@/lib/errores'
 import { aFecha, aISO, fmtFecha, hoy } from '@/lib/fechas'
 import { fmtDinero, fmtDoc } from '@/lib/numeros'
@@ -151,7 +151,8 @@ export default function FichaSarlaft() {
 
             {SECCIONES.map((sec) => {
               const con = sec.campos.filter((c) => s.datos[c.c] != null && s.datos[c.c] !== '')
-              if (!con.length) return null
+              const tablas = (sec.tablas ?? []).filter((t) => filasDe(s.datos, t.c).length)
+              if (!con.length && !tablas.length) return null
               return (
                 <Tarjeta key={sec.titulo} className="flex flex-col gap-2 p-4">
                   <h2 className="text-[14px] font-bold">{sec.titulo}</h2>
@@ -159,10 +160,25 @@ export default function FichaSarlaft() {
                     {con.map((c) => (
                       <div key={c.c} className="min-w-0">
                         <dt className="text-[12px] font-semibold text-ink-soft">{c.e}</dt>
-                        <dd className="break-words">{mostrar(c, s.datos[c.c])}</dd>
+                        <dd className="break-words">{mostrar(c, s.datos[c.c] as ValorDato)}</dd>
                       </div>
                     ))}
                   </dl>
+                  {tablas.map((t) => (
+                    <div key={t.c} className="flex flex-col gap-2">
+                      <h3 className="text-[13px] font-semibold">{t.e}</h3>
+                      {filasDe(s.datos, t.c).map((f, i) => (
+                        <dl key={i} className="grid gap-x-4 gap-y-2 rounded-lg border border-line-strong p-3 sm:grid-cols-3">
+                          {t.columnas.filter((c) => f[c.c]).map((c) => (
+                            <div key={c.c} className="min-w-0">
+                              <dt className="text-[12px] font-semibold text-ink-soft">{c.e}</dt>
+                              <dd className="break-words">{f[c.c]}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ))}
+                    </div>
+                  ))}
                 </Tarjeta>
               )
             })}
