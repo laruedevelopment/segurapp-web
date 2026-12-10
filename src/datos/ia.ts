@@ -88,6 +88,11 @@ export async function extraerPoliza(
   return (data ?? {}) as Record<string, unknown>
 }
 
+/** Lee un formulario SARLAFT (conocimiento del cliente). No guarda nada. */
+export async function extraerSarlaft(archivo: File): Promise<Record<string, unknown>> {
+  return ((await invocar('extraer-sarlaft', archivo)) ?? {}) as Record<string, unknown>
+}
+
 /** Lee un reporte de comisiones: cabecera (aseguradora, fechas, totales) y una línea por póliza. */
 export async function extraerReportePago(archivo: File): Promise<ReportePagoExtraido> {
   const data = (await invocar('extraer-reporte-pago', archivo)) as Partial<ReportePagoExtraido> | null

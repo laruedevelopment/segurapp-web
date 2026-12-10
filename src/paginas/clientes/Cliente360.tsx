@@ -1,12 +1,17 @@
 import { useMemo } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarClock, CalendarPlus, History, Mail, MessageCircle, Phone } from 'lucide-react'
+import { CalendarClock, CalendarPlus, History, Mail, MessageCircle, Phone, ShieldCheck } from 'lucide-react'
 import { Contenido, EncabezadoPagina } from '@/components/layout/AppShell'
 import { Cargando, MensajeError, Vacio } from '@/components/ui/basicos'
 import { Tabla, type Columna } from '@/components/ui/tabla'
 import { obtenerCliente, useCatalogo } from '@/datos/catalogos'
 import { listarPolizasDeCliente } from '@/datos/polizas'
+import { useNivel } from '@/datos/permisos'
+import { CLAVE_SARLAFT, historialSarlaft } from '@/datos/sarlaft'
+import { ESTADOS, estadoSarlaft } from '@/datos/sarlaftLogica'
+import { SARLAFT } from '@/lib/novedades'
+import { normalizarAlfanumerico } from '@/lib/filtros'
 import { telefonoWhatsapp, primerTelefono } from '@/datos/vencimientosLogica'
 import { aFecha, fmtFecha } from '@/lib/fechas'
 import { mensajeAmigable } from '@/lib/errores'
@@ -51,6 +56,14 @@ export default function Cliente360() {
   const polizas = useQuery({ queryKey: ['cliente360', 'polizas', id], queryFn: () => listarPolizasDeCliente(id), enabled: valido, staleTime: 0 })
   const ramos = useCatalogo('ramos')
   const hoy = hoyISO()
+  const nivelSarlaft = useNivel('sarlaft', SARLAFT)
+  const docSarlaft = normalizarAlfanumerico(cliente.data?.doc_cliente ?? '')
+  const sarlaft = useQuery({
+    queryKey: [...CLAVE_SARLAFT, 'doc', docSarlaft],
+    queryFn: () => historialSarlaft(docSarlaft),
+    enabled: (nivelSarlaft === 'V' || nivelSarlaft === 'E') && docSarlaft.length >= 3,
+  })
+  const ultimoSarlaft = sarlaft.data?.find((x) => !x.anulado)
 
   const pols = useMemo<PolCliente[]>(
     () =>
@@ -109,6 +122,12 @@ export default function Cliente360() {
             {tel && <a href={`tel:${tel.replace(/[^\d+]/g, '')}`} className={boton}><Phone className="size-4" /> {tel}</a>}
             {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className={boton}><MessageCircle className="size-4 text-green" /> WhatsApp</a>}
             {c?.correo_cliente && <a href={`mailto:${c.correo_cliente}`} className={boton}><Mail className="size-4" /> Correo</a>}
+            {sarlaft.data && (
+              <Link to={ultimoSarlaft ? `/sarlaft/${docSarlaft}` : '/sarlaft'} className={boton}>
+                <ShieldCheck className="size-4" />
+                SARLAFT: {ultimoSarlaft ? ESTADOS[estadoSarlaft(ultimoSarlaft.fecha_diligenciamiento, hoy)].texto.toLowerCase() : 'no tiene'}
+              </Link>
+            )}
             <Link to={`/catalogos/clientes/${id}/polizas`} className={boton}>Ver todas las pólizas</Link>
           </div>
         }

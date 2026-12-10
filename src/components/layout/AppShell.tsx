@@ -4,13 +4,14 @@ import { useEmpresa } from '@/lib/empresa'
 import { useState, type ReactNode } from 'react'
 import { Outlet, useNavigate } from 'react-router'
 import { Dialog } from 'radix-ui'
-import { AlarmClock, AlertTriangle, BarChart3, Building2, CarFront, ClipboardCheck, FilePlus2, FileSpreadsheet, FolderOpen, Home, Gauge, LayoutDashboard, LogOut, Menu, MessageSquareText, PanelLeftClose, PanelLeftOpen, ReceiptText, Trash2, WalletCards, X } from 'lucide-react'
+import { AlarmClock, AlertTriangle, BarChart3, Building2, CarFront, ClipboardCheck, FilePlus2, FileSpreadsheet, FolderOpen, Home, Gauge, LayoutDashboard, LogOut, Menu, MessageSquareText, KeyRound, ShieldCheck, PanelLeftClose, PanelLeftOpen, ReceiptText, Trash2, WalletCards, X } from 'lucide-react'
 import { useCasosPendientes } from '@/datos/casos'
 import { useConteoComisionesSospechosas } from '@/datos/comisionesRevision'
 import { useConteoEliminaciones } from '@/datos/eliminacion'
 import { cerrarSesion, esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import { ES_PRUEBAS, MODO_DEMO } from '@/lib/supabase'
-import { EN_REVISION, MENU_Y_GUIA, NOVEDADES, SOAT_RTM } from '@/lib/novedades'
+import { EN_REVISION, MENU_Y_GUIA, NOVEDADES, SARLAFT, SOAT_RTM } from '@/lib/novedades'
+import { useNivel } from '@/datos/permisos'
 import { cn } from '@/lib/utils'
 import { MenuLateral, type ItemMenu } from './MenuLateral'
 
@@ -45,6 +46,7 @@ export function AppShell() {
   const casos = useCasosPendientes()
   const comisionesRevisar = useConteoComisionesSospechosas()
   const eliminaciones = useConteoEliminaciones()
+  const nivelSarlaft = useNivel('sarlaft', SARLAFT)
 
   const items: ItemMenu[] = [
     { a: '/', texto: 'Inicio', icono: <Home /> },
@@ -53,6 +55,7 @@ export function AppShell() {
     { a: '/polizas', texto: 'Pólizas', icono: <ReceiptText />, excluir: ['/polizas/eliminaciones', ...(NOVEDADES ? ['/polizas/nueva', '/polizas/vencimientos', '/polizas/soat', '/polizas/comisiones-revisar'] : [])] },
     { a: '/polizas/vencimientos', texto: 'Vencimientos', icono: <AlarmClock />, visible: NOVEDADES },
     { a: '/polizas/soat', texto: SOAT_RTM ? 'SOAT/RTM' : 'SOAT', icono: <CarFront />, visible: NOVEDADES },
+    { a: '/sarlaft', texto: 'SARLAFT', icono: <ShieldCheck />, visible: nivelSarlaft === 'V' || nivelSarlaft === 'E' },
     { a: '/catalogos', texto: 'Catálogos', icono: <FolderOpen /> },
     // Con las novedades, el administrador tiene un solo tablero; los demás roles siguen con Reportes.
     { a: '/reportes', texto: 'Reportes', icono: <BarChart3 />, visible: !(NOVEDADES && esAdmin(usuario)) },
@@ -74,6 +77,7 @@ export function AppShell() {
       contador: comisionesRevisar.data,
     },
     { a: '/mensajes', texto: 'Mensajes', icono: <MessageSquareText />, visible: EN_REVISION && esAdmin(usuario) },
+    { a: '/permisos', texto: 'Permisos', icono: <KeyRound />, visible: SARLAFT && esAdmin(usuario) },
     { a: '/consumo', texto: 'Consumo de IA', icono: <Gauge />, visible: esAdmin(usuario) },
     { a: '/dashboard', texto: 'Dashboard gerencial', icono: <LayoutDashboard />, visible: esAdmin(usuario) && !NOVEDADES },
     { a: '/empresa', texto: 'Datos de la empresa', icono: <Building2 />, visible: esAdmin(usuario) && ES_PRUEBAS },

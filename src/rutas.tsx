@@ -18,6 +18,8 @@ import { rutasTablero } from '@/paginas/tablero/rutas'
 import { rutasEmpresa } from '@/paginas/empresa/rutas'
 import { rutasMensajes } from '@/paginas/mensajes/rutas'
 import { rutasClientes } from '@/paginas/clientes/rutas'
+import { rutasSarlaft } from '@/paginas/sarlaft/rutas'
+import { rutasPermisos } from '@/paginas/permisos/rutas'
 
 function NoEncontrada() {
   return (
@@ -55,6 +57,8 @@ export const router = createBrowserRouter(
             ...rutasEmpresa,
             ...rutasMensajes,
             ...rutasClientes,
+            ...rutasSarlaft,
+            ...rutasPermisos,
             { path: '*', element: <NoEncontrada /> },
           ],
         },

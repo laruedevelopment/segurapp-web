@@ -13,6 +13,7 @@ const GRUPO_DE_RUTA: Record<string, ClaveGrupo> = {
   '/polizas/eliminaciones': 'pendientes',
   '/catalogos': 'ajustes',
   '/mensajes': 'ajustes',
+  '/permisos': 'ajustes',
   '/empresa': 'ajustes',
   '/consumo': 'ajustes',
 }

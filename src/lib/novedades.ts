@@ -1,3 +1,5 @@
+import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
+
 /**
  * Cambios de diciembre 2026: menú unificado en el Tablero, búsquedas que se conservan,
  * recordatorios de SOAT sin repetir, Excel e impresión de vencimientos y consulta del RUNT.
@@ -58,3 +60,6 @@ export const DESCARTAR_TODOS: boolean = true
 
 /** Publicado: editar desde Mensajes el texto de la técnico-mecánica. */
 export const RTM_EDITABLE: boolean = true
+
+/** En revisión: módulo SARLAFT y permisos por rol. */
+export const SARLAFT: boolean = ES_AMBIENTE_PRUEBAS

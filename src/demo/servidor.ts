@@ -116,6 +116,7 @@ const RPC: Record<string, (a: Record<string, unknown>) => unknown> = {
     return null
   },
   facturacion_config_guardar: () => null,
+  nivel_modulo: () => 'E',
 }
 
 // ── Funciones de IA y login (simulados) ─────────────────────────────────────
@@ -123,6 +124,15 @@ const RPC: Record<string, (a: Record<string, unknown>) => unknown> = {
 const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 async function funcion(nombre: string, cuerpo: string | null = null): Promise<unknown> {
+  if (nombre === 'extraer-sarlaft') {
+    await pausa(1500)
+    const c = T.clientes[0]
+    return {
+      es_sarlaft: true, persona_juridica: false, fecha_diligenciamiento: iso(suma(hoy(), -30)), aseguradora: 'ASEGURADORA DEMO', nombres: 'PERSONA', primer_apellido: 'DE', segundo_apellido: 'EJEMPLO',
+      tipo_documento: 'CC', numero_documento: String(c?.doc_cliente ?? '1000000'), direccion: 'CALLE 1 # 2-3', ciudad: 'CIUDAD DEMO', ocupacion: 'INDEPENDIENTE', ciiu: '6',
+      ingresos_mensuales: 4000000, egresos_mensuales: 2500000, activos: 60000000, pasivos: 20000000, es_pep: false, firmado: true, campos_dudosos: ['direccion'],
+    }
+  }
   if (nombre === 'consultar-runt') {
     await pausa(1800)
     const pedido = JSON.parse(cuerpo ?? '{}') as { placa?: string; polizaId?: number; propietario?: { tipo: string; numero: string } }
@@ -282,6 +292,7 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
     const guardadas: Fila[] = []
     for (const e of entradas) {
       const nueva = normalizarFila(tabla, e)
+      if (tabla === 'sarlaft') nueva.anulado ??= false
       const i = conflicto && prefer.includes('resolution') ? fuente.findIndex((x) => conflicto.every((c) => String(x[c]) === String(nueva[c]))) : -1
       if (i >= 0) {
         fuente[i] = { ...fuente[i], ...nueva }

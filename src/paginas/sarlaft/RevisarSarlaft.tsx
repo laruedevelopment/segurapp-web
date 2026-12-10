@@ -1,0 +1,130 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Aviso } from '@/components/ui/basicos'
+import { Boton } from '@/components/ui/button'
+import { Campo, Input, InputNumero, SelectorSimple } from '@/components/ui/campos'
+import { Dialogo } from '@/components/ui/dialogo'
+import { CLAVE_SARLAFT, clientesPorDocumento, guardarSarlaft } from '@/datos/sarlaft'
+import { avisosSarlaft, datosParaGuardar, enlaceValido, nombreDe, SECCIONES, type CampoSarlaft, type DatosSarlaft, type ValorDato } from '@/datos/sarlaftLogica'
+import { causaAmigable } from '@/lib/errores'
+import { aISO, hoy } from '@/lib/fechas'
+import { normalizarAlfanumerico } from '@/lib/filtros'
+import { useSesion } from '@/lib/sesion'
+import { cn } from '@/lib/utils'
+
+function Control({ campo, valor, onCambio }: { campo: CampoSarlaft; valor: ValorDato; onCambio: (v: ValorDato) => void }) {
+  if (campo.t === 'sino') {
+    return (
+      <SelectorSimple
+        valor={valor === true ? 'si' : valor === false ? 'no' : null}
+        onCambio={(v) => onCambio(v == null ? null : v === 'si')}
+        vacio="Sin marcar"
+        opciones={[{ valor: 'si', etiqueta: 'Sí' }, { valor: 'no', etiqueta: 'No' }]}
+      />
+    )
+  }
+  if (campo.t === 'dinero' || campo.t === 'numero') {
+    return <InputNumero valor={typeof valor === 'number' ? valor : null} onCambio={onCambio} maxDecimales={0} permitirNegativos={campo.c === 'patrimonio'} prefijo={campo.t === 'dinero' ? '$' : undefined} />
+  }
+  return <Input type={campo.t === 'fecha' ? 'date' : 'text'} maxLength={200} value={String(valor ?? '')} onChange={(e) => onCambio(e.target.value)} />
+}
+
+/** Lo que leyó la IA, para corregirlo antes de guardar. */
+export default function RevisarSarlaft({ lectura, onCerrar }: { lectura: Record<string, unknown>; onCerrar: () => void }) {
+  const qc = useQueryClient()
+  const usuarioId = useSesion()?.usuario.id
+  const [datos, setDatos] = useState<DatosSarlaft>(() => lectura as DatosSarlaft)
+  const [fecha, setFecha] = useState(() => String(lectura.fecha_diligenciamiento ?? ''))
+  const [aseguradora, setAseguradora] = useState(() => String(lectura.aseguradora ?? ''))
+  const [enlace, setEnlace] = useState('')
+  const dudosos = new Set(Array.isArray(lectura.campos_dudosos) ? (lectura.campos_dudosos as string[]) : [])
+  const doc = normalizarAlfanumerico(String(datos.numero_documento ?? ''))
+  const nombre = nombreDe(datos)
+  const cliente = useQuery({ queryKey: [...CLAVE_SARLAFT, 'cliente', doc], queryFn: () => clientesPorDocumento([doc]), enabled: doc.length >= 3 })
+  const avisos = avisosSarlaft(datos)
+
+  const falta =
+    doc.length < 3 || doc.length > 20 ? 'el número de documento'
+    : nombre.length < 2 ? 'el nombre'
+    : !fecha ? 'la fecha del formulario'
+    : fecha > aISO(hoy())! ? 'una fecha que no sea futura'
+    : !enlaceValido(enlace) ? 'un enlace que empiece por https://'
+    : null
+
+  const guardar = useMutation({
+    mutationFn: () =>
+      guardarSarlaft({
+        doc_norm: doc,
+        tipo_documento: String(datos.tipo_documento ?? '') || null,
+        nombre: nombre.slice(0, 200),
+        fecha_diligenciamiento: fecha,
+        aseguradora: aseguradora.trim().slice(0, 120) || null,
+        datos: datosParaGuardar(datos),
+        enlace: enlace.trim() || null,
+        usuario_id: usuarioId!,
+      }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: CLAVE_SARLAFT })
+      toast.success('SARLAFT guardado.')
+      onCerrar()
+    },
+    onError: (e) => toast.error(causaAmigable(e, 'No se pudo guardar')),
+  })
+
+  return (
+    <Dialogo
+      abierto
+      ancho="xl"
+      onCerrar={onCerrar}
+      titulo="Revise los datos antes de guardar"
+      descripcion="Compare con el documento: la lectura puede equivocarse, sobre todo en letra a mano. El archivo no se guarda."
+      pie={
+        <>
+          {falta && <span className="mr-auto self-center text-[13px] text-danger">Falta {falta}.</span>}
+          <Boton variante="fantasma" onClick={onCerrar}>Cancelar</Boton>
+          <Boton cargando={guardar.isPending} disabled={!!falta} onClick={() => guardar.mutate()}>Guardar</Boton>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {doc.length >= 3 && cliente.data && (
+          <Aviso tono={cliente.data.length ? 'verde' : 'navy'}>
+            {cliente.data.length
+              ? `Se relaciona con el cliente ${cliente.data[0].nombre_cliente}.`
+              : 'No hay un cliente con este documento. Se puede guardar: quedará relacionado cuando lo cree.'}
+          </Aviso>
+        )}
+        {avisos.length > 0 && (
+          <Aviso>
+            <ul className="list-disc pl-4">{avisos.map((a) => <li key={a}>{a}</li>)}</ul>
+          </Aviso>
+        )}
+        {dudosos.size > 0 && <p className="text-[13px] text-ink-soft">Los campos con borde naranja se leyeron con duda.</p>}
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Campo etiqueta="Fecha del formulario" obligatorio className={cn(dudosos.has('fecha_diligenciamiento') && 'rounded-lg ring-2 ring-warning')}>
+            <Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          </Campo>
+          <Campo etiqueta="Aseguradora" ayuda="Vacío si es el formato general">
+            <Input maxLength={120} value={aseguradora} onChange={(e) => setAseguradora(e.target.value)} />
+          </Campo>
+          <Campo etiqueta="Enlace al PDF (opcional)" ayuda="Dónde quedó guardado, por ejemplo en Drive">
+            <Input type="url" placeholder="https://" value={enlace} onChange={(e) => setEnlace(e.target.value)} />
+          </Campo>
+        </div>
+        {SECCIONES.map((s) => (
+          <fieldset key={s.titulo} className="flex flex-col gap-2">
+            <legend className="mb-1 text-[14px] font-bold">{s.titulo}</legend>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {s.campos.map((c) => (
+                <Campo key={c.c} etiqueta={c.e} className={cn(dudosos.has(c.c) && 'rounded-lg ring-2 ring-warning')}>
+                  <Control campo={c} valor={datos[c.c] ?? null} onCambio={(v) => setDatos((d) => ({ ...d, [c.c]: v }))} />
+                </Campo>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+    </Dialogo>
+  )
+}
