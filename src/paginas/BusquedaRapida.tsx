@@ -10,6 +10,7 @@ import { useCatalogo } from '@/datos/catalogos'
 import { buscarRapido, type PolizaRapida } from '@/datos/busquedaRapida'
 import { enlaceTel, lineasDe, mensajeEmergencia, separarVigentes, textoDeBusqueda } from '@/datos/busquedaRapidaLogica'
 import { celularWhatsapp } from '@/datos/mensajeLogica'
+import { esRegistroSoat } from '@/datos/soatRtmLogica'
 import { mensajeAmigable } from '@/lib/errores'
 import { aFecha, aISO, fmtFecha, hoy } from '@/lib/fechas'
 import { extraerPlaca } from '@/lib/placa'
@@ -25,10 +26,10 @@ async function copiar(texto: string, que: string) {
 }
 
 function Poliza({ p, aseg }: { p: PolizaRapida; aseg: Aseguradora | undefined }) {
-  const lineas = lineasDe(aseg)
+  const { numeros: lineas, soat } = lineasDe(aseg, esRegistroSoat(p.nombre_ramo, p.nombre_prod))
   const nombreAseg = p.nombre_aseg ?? aseg?.nombre_aseg ?? 'la aseguradora'
   const placa = extraerPlaca(p.bien_asegurado)
-  const mensaje = mensajeEmergencia(nombreAseg, lineas, placa)
+  const mensaje = mensajeEmergencia(nombreAseg, lineas, placa, soat)
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -41,6 +42,7 @@ function Poliza({ p, aseg }: { p: PolizaRapida; aseg: Aseguradora | undefined })
       </div>
       {lineas.length ? (
         <div className="flex flex-wrap items-center gap-2">
+          {soat && <span className="text-[13px] font-semibold text-ink-soft">Línea del SOAT:</span>}
           {lineas.map((n) => (
             <span key={n} className="inline-flex items-center gap-1">
               <a href={enlaceTel(n)} className="num inline-flex h-9 items-center gap-1.5 rounded-l-[10px] border border-line-strong px-3 text-[15px] font-bold hover:bg-muted">
@@ -55,7 +57,7 @@ function Poliza({ p, aseg }: { p: PolizaRapida; aseg: Aseguradora | undefined })
         </div>
       ) : (
         <p className="text-[13px] text-ink-soft">
-          Esta aseguradora no tiene línea de emergencia cargada. Se agrega en <Link to="/catalogos/aseguradoras" className="font-semibold text-navy underline">Catálogos › Aseguradoras</Link>.
+          Esta aseguradora no tiene línea de {soat ? 'SOAT ni de emergencia' : 'emergencia'} cargada. Se agrega en <Link to="/catalogos/aseguradoras" className="font-semibold text-navy underline">Catálogos › Aseguradoras</Link>.
         </p>
       )}
     </div>

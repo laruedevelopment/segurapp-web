@@ -26,8 +26,13 @@ describe('búsqueda rápida', () => {
     expect(r.vencidas.map((x) => x.id)).toEqual([1, 4])
   })
   it('arma las líneas y el mensaje', () => {
-    expect(lineasDe({ linea_emergencia_1: ' 123 ', linea_emergencia_2: '' })).toEqual(['123'])
-    expect(lineasDe(undefined)).toEqual([])
+    expect(lineasDe({ linea_emergencia_1: ' 123 ', linea_emergencia_2: '' })).toEqual({ numeros: ['123'], soat: false })
+    expect(lineasDe(undefined)).toEqual({ numeros: [], soat: false })
+    const a = { linea_emergencia_1: '123', linea_soat_1: '555' }
+    expect(lineasDe(a, true)).toEqual({ numeros: ['555'], soat: true })
+    expect(lineasDe(a, false).numeros).toEqual(['123'])
+    expect(lineasDe({ linea_emergencia_1: '123' }, true)).toEqual({ numeros: ['123'], soat: false })
+    expect(mensajeEmergencia('SURA', ['555'], 'ABC123', true)).toBe('Línea de atención del SOAT de SURA para el vehículo ABC123: 555')
     expect(mensajeEmergencia('SURA', ['#888', '018000'], 'ABC123')).toBe('Línea de emergencia de SURA para el vehículo ABC123: #888 o 018000')
     expect(mensajeEmergencia('SURA', ['#888'])).toBe('Línea de emergencia de SURA: #888')
     expect(mensajeEmergencia('SURA', [])).toBeNull()

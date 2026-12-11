@@ -47,16 +47,24 @@ export function separarVigentes<T extends FilaRapida>(filas: T[], hoyISO: string
   return { vigentes, vencidas }
 }
 
-/** Las líneas de emergencia con número, sin espacios sobrantes. */
-export function lineasDe(a: Pick<Aseguradora, 'linea_emergencia_1' | 'linea_emergencia_2'> | null | undefined): string[] {
-  return [a?.linea_emergencia_1, a?.linea_emergencia_2].map((l) => (l ?? '').trim()).filter(Boolean)
+type Lineas = Pick<Aseguradora, 'linea_emergencia_1' | 'linea_emergencia_2' | 'linea_soat_1' | 'linea_soat_2'>
+const limpias = (l: (string | null | undefined)[]) => l.map((x) => (x ?? '').trim()).filter(Boolean)
+
+/**
+ * Las líneas a mostrar, sin espacios sobrantes. Para un SOAT, las del SOAT; si la aseguradora no las
+ * tiene cargadas, las generales (soat = false en el resultado).
+ */
+export function lineasDe(a: Lineas | null | undefined, esSoat = false): { numeros: string[]; soat: boolean } {
+  const soat = esSoat ? limpias([a?.linea_soat_1, a?.linea_soat_2]) : []
+  if (soat.length) return { numeros: soat, soat: true }
+  return { numeros: limpias([a?.linea_emergencia_1, a?.linea_emergencia_2]), soat: false }
 }
 
 /** Mensaje listo para pegar en WhatsApp. null si la aseguradora no tiene líneas cargadas. */
-export function mensajeEmergencia(aseguradora: string, lineas: string[], placa?: string | null): string | null {
+export function mensajeEmergencia(aseguradora: string, lineas: string[], placa?: string | null, soat = false): string | null {
   if (!lineas.length) return null
   const numeros = lineas.length === 1 ? lineas[0] : `${lineas[0]} o ${lineas[1]}`
-  return `Línea de emergencia de ${aseguradora}${placa ? ` para el vehículo ${placa}` : ''}: ${numeros}`
+  return `Línea de ${soat ? 'atención del SOAT' : 'emergencia'} de ${aseguradora}${placa ? ` para el vehículo ${placa}` : ''}: ${numeros}`
 }
 
 /** Número para el enlace tel: (solo dígitos y +, #, *). */

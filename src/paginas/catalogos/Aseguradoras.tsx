@@ -113,7 +113,9 @@ function FormularioAseguradora({ aseguradora, onCerrar }: { aseguradora: Asegura
   const [activa, setActiva] = useState(aseguradora?.estado_aseg ?? true)
   const [linea1, setLinea1] = useState(aseguradora?.linea_emergencia_1 ?? '')
   const [linea2, setLinea2] = useState(aseguradora?.linea_emergencia_2 ?? '')
-  const [errores, setErrores] = useState<{ nombre?: string; nit?: string; clave?: string; linea1?: string; linea2?: string }>({})
+  const [soat1, setSoat1] = useState(aseguradora?.linea_soat_1 ?? '')
+  const [soat2, setSoat2] = useState(aseguradora?.linea_soat_2 ?? '')
+  const [errores, setErrores] = useState<{ nombre?: string; nit?: string; clave?: string; linea1?: string; linea2?: string; soat1?: string; soat2?: string }>({})
 
   const guardar = () => {
     const errs: typeof errores = {}
@@ -124,6 +126,8 @@ function FormularioAseguradora({ aseguradora, onCerrar }: { aseguradora: Asegura
     if (claveG && !/^[a-zA-Z0-9]+$/.test(claveG)) errs.clave = 'Clave inválida (solo letras y números).'
     if (linea1.trim().length > 60) errs.linea1 = 'Máximo 60 caracteres.'
     if (linea2.trim().length > 60) errs.linea2 = 'Máximo 60 caracteres.'
+    if (soat1.trim().length > 60) errs.soat1 = 'Máximo 60 caracteres.'
+    if (soat2.trim().length > 60) errs.soat2 = 'Máximo 60 caracteres.'
     setErrores(errs)
     if (Object.keys(errs).length) return
 
@@ -131,7 +135,7 @@ function FormularioAseguradora({ aseguradora, onCerrar }: { aseguradora: Asegura
       try {
         const fila = {
           nombre_aseg: limpiar(nombre), nit_aseg: nitG, clave: claveG, estado_aseg: activa,
-          ...(BUSQUEDA_RAPIDA ? { linea_emergencia_1: limpiar(linea1) || null, linea_emergencia_2: limpiar(linea2) || null } : {}),
+          ...(BUSQUEDA_RAPIDA ? { linea_emergencia_1: limpiar(linea1) || null, linea_emergencia_2: limpiar(linea2) || null, linea_soat_1: limpiar(soat1) || null, linea_soat_2: limpiar(soat2) || null } : {}),
         }
         if (aseguradora) {
           await actualizarEnCatalogo('aseguradoras', aseguradora.id, fila)
@@ -175,6 +179,12 @@ function FormularioAseguradora({ aseguradora, onCerrar }: { aseguradora: Asegura
           </Campo>
           <Campo etiqueta="Línea de emergencia 2 (opcional)" error={errores.linea2}>
             <Input className="num" inputMode="tel" value={linea2} onChange={(e) => setLinea2(e.target.value)} />
+          </Campo>
+          <Campo etiqueta="Línea del SOAT 1 (opcional)" error={errores.soat1} ayuda="Si está vacía, para el SOAT se usa la de emergencia.">
+            <Input className="num" inputMode="tel" value={soat1} onChange={(e) => setSoat1(e.target.value)} />
+          </Campo>
+          <Campo etiqueta="Línea del SOAT 2 (opcional)" error={errores.soat2}>
+            <Input className="num" inputMode="tel" value={soat2} onChange={(e) => setSoat2(e.target.value)} />
           </Campo>
         </Seccion>
       )}

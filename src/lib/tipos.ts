@@ -58,6 +58,8 @@ export interface Aseguradora {
   /** Solo donde la base ya tiene la migración de líneas de emergencia. */
   linea_emergencia_1?: string | null
   linea_emergencia_2?: string | null
+  linea_soat_1?: string | null
+  linea_soat_2?: string | null
 }
 
 export interface Ramo {
