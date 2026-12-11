@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import { enlaceTel, filtroRapido, lineasDe, mensajeEmergencia, separarVigentes, textoDeBusqueda } from './busquedaRapidaLogica'
+
+describe('búsqueda rápida', () => {
+  it('pide al menos 3 letras o dígitos', () => {
+    expect(textoDeBusqueda(' ab ')).toBeNull()
+    expect(textoDeBusqueda('  juan   perez ')).toBe('juan perez')
+  })
+  it('una placa se busca sin separadores; un nombre, palabra por palabra', () => {
+    expect(filtroRapido('abc-123')).toContain('bien_asegurado.ilike."%ABC123%"')
+    const n = filtroRapido('juan perez')
+    expect(n).toContain('and(nombre_cliente.ilike."%j__n%",nombre_cliente.ilike."%p_r_z%")')
+    expect(n).not.toContain('doc_cliente')
+    expect(filtroRapido('1.098.795.455')).toContain('doc_cliente.ilike."%1098795455%"')
+  })
+  it('el nombre no distingue tildes', () => {
+    expect(filtroRapido('maria gomez')).toContain('nombre_cliente.ilike."%m_r__%"')
+  })
+  it('un texto con coma o comillas no rompe el filtro', () => {
+    expect(filtroRapido('perez, "juan"')).toContain('\\"j__n\\"')
+  })
+  it('separa vigentes de vencidas, las de más tarde primero', () => {
+    const f = (id: number, ffin: string | null) => ({ id, cliente_id: 1, nombre_cliente: 'X', aseg_id: 1, ffin_poliza: ffin })
+    const r = separarVigentes([f(1, '2026-01-01'), f(2, '2027-01-01'), f(3, '2026-12-11'), f(4, null)], '2026-12-11')
+    expect(r.vigentes.map((x) => x.id)).toEqual([2, 3])
+    expect(r.vencidas.map((x) => x.id)).toEqual([1, 4])
+  })
+  it('arma las líneas y el mensaje', () => {
+    expect(lineasDe({ linea_emergencia_1: ' 123 ', linea_emergencia_2: '' })).toEqual(['123'])
+    expect(lineasDe(undefined)).toEqual([])
+    expect(mensajeEmergencia('SURA', ['#888', '018000'], 'ABC123')).toBe('Línea de emergencia de SURA para el vehículo ABC123: #888 o 018000')
+    expect(mensajeEmergencia('SURA', ['#888'])).toBe('Línea de emergencia de SURA: #888')
+    expect(mensajeEmergencia('SURA', [])).toBeNull()
+    expect(enlaceTel('01 8000 51-8888')).toBe('tel:018000518888')
+    expect(enlaceTel('#888')).toBe('tel:#888')
+  })
+})

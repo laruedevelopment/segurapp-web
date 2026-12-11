@@ -6,7 +6,7 @@ import { olvidarVistas } from './estadoSesion'
 interface EstadoSesion {
   usuario: Usuario
   token: string
-  /** Segundos Unix en que vence el token (12 horas después del login). */
+  /** Segundos Unix en que vence el token (14 días después del login). */
   expira: number
 }
 
@@ -106,7 +106,7 @@ export type ResultadoLogin = { ok: true } | { ok: false; mensaje: string }
 /**
  * Verifica apodo + clave con la Edge Function `login`. La verificación
  * ocurre en la base (bcrypt, bloqueo tras 5 intentos en 15 minutos); la
- * función solo firma el token de 12 horas.
+ * función solo firma el token (14 días).
  */
 export async function iniciarSesion(apodo: string, clave: string): Promise<ResultadoLogin> {
   const { data, error } = await db.functions.invoke('login', {

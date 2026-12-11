@@ -55,6 +55,9 @@ export interface Aseguradora {
   nit_aseg: string | null
   clave: string | null
   estado_aseg: boolean
+  /** Solo donde la base ya tiene la migración de líneas de emergencia. */
+  linea_emergencia_1?: string | null
+  linea_emergencia_2?: string | null
 }
 
 export interface Ramo {

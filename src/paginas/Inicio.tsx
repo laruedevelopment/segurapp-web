@@ -7,8 +7,9 @@ import TarjetaVencimientos from '@/paginas/polizas/TarjetaVencimientos'
 import { useConteoEliminaciones } from '@/datos/eliminacion'
 import { MODO_DEMO } from '@/lib/supabase'
 import { esAdmin, useSesion, veComisiones } from '@/lib/sesion'
-import { MENU_Y_GUIA, NOVEDADES } from '@/lib/novedades'
+import { BUSQUEDA_RAPIDA, MENU_Y_GUIA, NOVEDADES } from '@/lib/novedades'
 import { Acceso } from './Acceso'
+import BusquedaRapida from './BusquedaRapida'
 import InicioOrdenado from './InicioOrdenado'
 
 export default function Inicio() {
@@ -28,6 +29,7 @@ export default function Inicio() {
         <div className="text-2xl font-bold">{u?.nombre_usuario || u?.apodo_usuario}</div>
         <div className="mt-1 text-[13px] text-white/70">¿Qué desea hacer hoy?</div>
       </div>
+      {BUSQUEDA_RAPIDA && <BusquedaRapida />}
       {MENU_Y_GUIA ? <InicioOrdenado /> : (
       <div className="grid gap-3 sm:grid-cols-2">
         <Acceso a="/polizas/nueva" icono={<FilePlus2 />} titulo="Nueva póliza" detalle="Digitar a mano o desde el PDF con IA" color="bg-green-soft text-green" />

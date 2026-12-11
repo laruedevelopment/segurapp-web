@@ -32,11 +32,11 @@ export function crearTablas(hoy: Date): Tablas {
 
   // ── Catálogos ──
   const aseguradoras: Fila[] = [
-    { id: 1, nombre_aseg: 'SURA', nit_aseg: '890.903.407-9', clave: '31022', estado_aseg: true },
+    { id: 1, nombre_aseg: 'SURA', nit_aseg: '890.903.407-9', clave: '31022', estado_aseg: true, linea_emergencia_1: '#888', linea_emergencia_2: '01 8000 51 8888' },
     { id: 2, nombre_aseg: 'SEGUROS DEL ESTADO', nit_aseg: '860.009.578-6', clave: '48117', estado_aseg: true },
     { id: 3, nombre_aseg: 'SOLIDARIA', nit_aseg: '860.524.654-6', clave: '20551', estado_aseg: true },
     { id: 4, nombre_aseg: 'MUNDIAL DE SEGUROS', nit_aseg: '860.037.013-6', clave: '77340', estado_aseg: true },
-    { id: 5, nombre_aseg: 'BOLIVAR', nit_aseg: '860.002.503-2', clave: '10968', estado_aseg: true },
+    { id: 5, nombre_aseg: 'BOLIVAR', nit_aseg: '860.002.503-2', clave: '10968', estado_aseg: true, linea_emergencia_1: '01 8000 123 322', linea_emergencia_2: null },
     { id: 6, nombre_aseg: 'INDEFINIDA', nit_aseg: null, clave: null, estado_aseg: true },
   ]
   const ramos: Fila[] = [

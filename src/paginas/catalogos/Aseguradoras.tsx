@@ -4,6 +4,7 @@ import { Chip } from '@/components/ui/basicos'
 import { Campo, Casilla, Input } from '@/components/ui/campos'
 import type { Columna } from '@/components/ui/tabla'
 import { actualizarEnCatalogo, crearEnCatalogo, useCatalogo, useRefrescarCatalogo } from '@/datos/catalogos'
+import { BUSQUEDA_RAPIDA } from '@/lib/novedades'
 import { fmtNum } from '@/lib/numeros'
 import type { Aseguradora } from '@/lib/tipos'
 import {
@@ -110,7 +111,9 @@ function FormularioAseguradora({ aseguradora, onCerrar }: { aseguradora: Asegura
   const [nit, setNit] = useState(aseguradora?.nit_aseg ?? '')
   const [clave, setClave] = useState(aseguradora?.clave ?? '')
   const [activa, setActiva] = useState(aseguradora?.estado_aseg ?? true)
-  const [errores, setErrores] = useState<{ nombre?: string; nit?: string; clave?: string }>({})
+  const [linea1, setLinea1] = useState(aseguradora?.linea_emergencia_1 ?? '')
+  const [linea2, setLinea2] = useState(aseguradora?.linea_emergencia_2 ?? '')
+  const [errores, setErrores] = useState<{ nombre?: string; nit?: string; clave?: string; linea1?: string; linea2?: string }>({})
 
   const guardar = () => {
     const errs: typeof errores = {}
@@ -119,12 +122,17 @@ function FormularioAseguradora({ aseguradora, onCerrar }: { aseguradora: Asegura
     if (nitG && nitG.length < 6) errs.nit = 'NIT inválido.'
     const claveG = clave.trim() || null
     if (claveG && !/^[a-zA-Z0-9]+$/.test(claveG)) errs.clave = 'Clave inválida (solo letras y números).'
+    if (linea1.trim().length > 60) errs.linea1 = 'Máximo 60 caracteres.'
+    if (linea2.trim().length > 60) errs.linea2 = 'Máximo 60 caracteres.'
     setErrores(errs)
     if (Object.keys(errs).length) return
 
     void ejecutar(async () => {
       try {
-        const fila = { nombre_aseg: limpiar(nombre), nit_aseg: nitG, clave: claveG, estado_aseg: activa }
+        const fila = {
+          nombre_aseg: limpiar(nombre), nit_aseg: nitG, clave: claveG, estado_aseg: activa,
+          ...(BUSQUEDA_RAPIDA ? { linea_emergencia_1: limpiar(linea1) || null, linea_emergencia_2: limpiar(linea2) || null } : {}),
+        }
         if (aseguradora) {
           await actualizarEnCatalogo('aseguradoras', aseguradora.id, fila)
           toast.success('Aseguradora actualizada.')
@@ -160,6 +168,16 @@ function FormularioAseguradora({ aseguradora, onCerrar }: { aseguradora: Asegura
         </Campo>
         <Casilla marcada={activa} onCambio={setActiva} etiqueta="Aseguradora activa" />
       </Seccion>
+      {BUSQUEDA_RAPIDA && (
+        <Seccion titulo="Líneas de emergencia">
+          <Campo etiqueta="Línea de emergencia 1 (opcional)" error={errores.linea1} ayuda="Donde llama el cliente si le pasa algo.">
+            <Input className="num" inputMode="tel" value={linea1} onChange={(e) => setLinea1(e.target.value)} />
+          </Campo>
+          <Campo etiqueta="Línea de emergencia 2 (opcional)" error={errores.linea2}>
+            <Input className="num" inputMode="tel" value={linea2} onChange={(e) => setLinea2(e.target.value)} />
+          </Campo>
+        </Seccion>
+      )}
     </DialogoFormulario>
   )
 }

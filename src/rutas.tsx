@@ -68,7 +68,7 @@ export const router = createBrowserRouter(
   { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' },
 )
 
-// Al vencer la sesión (12 horas), de vuelta al login con un aviso.
+// Al vencer la sesión (14 días), de vuelta al login con un aviso.
 configurarAlVencer((mensaje) => {
   router.navigate('/login', { replace: true, state: { mensaje: mensaje ?? 'Su sesión venció. Inicie sesión de nuevo.' } })
 })
