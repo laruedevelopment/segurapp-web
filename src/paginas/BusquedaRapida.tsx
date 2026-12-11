@@ -53,9 +53,12 @@ function Lineas({ lineas, soat, mensaje }: { lineas: string[]; soat: boolean; me
 }
 
 /** El SOAT de una placa según el RUNT (la consulta ya guardada), aunque no esté registrado como póliza. */
-function SoatDelRunt({ placa, ficha: f, catalogo }: { placa: string; ficha: VehiculoRunt | undefined; catalogo: Aseguradora[] }) {
+function SoatDelRunt({ placa, ficha: f, catalogo, cargando }: { placa: string; ficha: VehiculoRunt | undefined; catalogo: Aseguradora[]; cargando: boolean }) {
   const s = f?.encontrado ? soatDeFicha(f) : null
-  if (!f || !s) return null
+  if (!f || !s) {
+    if (cargando) return null
+    return <p className="text-[13px] text-ink-soft">No hay un SOAT guardado del RUNT para {placa}{f && !f.encontrado ? ' (el RUNT no encontró el vehículo)' : ''}. Se consulta desde SOAT/RTM.</p>
+  }
   const aseg = aseguradoraDelRunt(s.aseguradora, catalogo)
   const { numeros, soat } = lineasDe(aseg, true)
   const nombre = aseg?.nombre_aseg ?? s.aseguradora
@@ -173,7 +176,7 @@ export default function BusquedaRapida() {
         {consulta.isError && <Aviso>{mensajeAmigable(consulta.error, 'No se pudo buscar')}</Aviso>}
         {buscado && consulta.data && (
           <>
-            {placaBuscada && <SoatDelRunt placa={placaBuscada} ficha={fichas.get(placaBuscada)} catalogo={aseguradoras.data ?? []} />}
+            {placaBuscada && <SoatDelRunt placa={placaBuscada} ficha={fichas.get(placaBuscada)} catalogo={aseguradoras.data ?? []} cargando={runt.isPending} />}
             {consulta.data.length === 0 && <p className="text-[14px] text-ink-soft">No se encontró nada con “{buscado}”.</p>}
             {grupos && (
               <>
