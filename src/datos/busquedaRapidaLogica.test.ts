@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { enlaceTel, filtroRapido, lineasDe, mensajeEmergencia, separarVigentes, textoDeBusqueda } from './busquedaRapidaLogica'
+import { aseguradoraDelRunt, enlaceTel, filtroRapido, lineasDe, mensajeEmergencia, separarVigentes, textoDeBusqueda } from './busquedaRapidaLogica'
 
 describe('búsqueda rápida', () => {
   it('pide al menos 3 letras o dígitos', () => {
@@ -18,6 +18,17 @@ describe('búsqueda rápida', () => {
   })
   it('un texto con coma o comillas no rompe el filtro', () => {
     expect(filtroRapido('perez, "juan"')).toContain('\\"j__n\\"')
+  })
+  it('relaciona el nombre del RUNT con el catálogo', () => {
+    const c = ['SURA', 'SEGUROS DEL ESTADO', 'SOLIDARIA', 'AXA COLPATRIA', 'COLPATRIA', 'INDEFINIDA', 'BOLIVAR'].map((n) => ({ nombre_aseg: n, estado_aseg: n !== 'BOLIVAR' }))
+    const de = (x: string | null) => aseguradoraDelRunt(x, c)?.nombre_aseg
+    expect(de('SEGUROS GENERALES SURAMERICANA S.A.')).toBe('SURA')
+    expect(de('Seguros del Estado S.A.')).toBe('SEGUROS DEL ESTADO')
+    expect(de('ASEGURADORA SOLIDARIA DE COLOMBIA')).toBe('SOLIDARIA')
+    expect(de('AXA COLPATRIA SEGUROS S.A.')).toBe('AXA COLPATRIA')
+    expect(de('SEGUROS BOLIVAR S.A.')).toBeUndefined()
+    expect(de('OTRA COMPAÑIA')).toBeUndefined()
+    expect(de(null)).toBeUndefined()
   })
   it('separa vigentes de vencidas, las de más tarde primero', () => {
     const f = (id: number, ffin: string | null) => ({ id, cliente_id: 1, nombre_cliente: 'X', aseg_id: 1, ffin_poliza: ffin })

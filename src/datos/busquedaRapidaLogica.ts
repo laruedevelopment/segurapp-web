@@ -1,7 +1,7 @@
 // Búsqueda rápida del Inicio: encontrar las pólizas de un cliente por placa, documento o nombre, y
 // armar lo que el asesor le reenvía (la línea de emergencia de la aseguradora).
 
-import { ilikeContiene, normalizarAlfanumerico, valorFiltro } from '@/lib/filtros'
+import { ilikeContiene, normalizarAlfanumerico, normalizarTexto, valorFiltro } from '@/lib/filtros'
 import { extraerPlaca } from '@/lib/placa'
 import type { Aseguradora } from '@/lib/tipos'
 
@@ -58,6 +58,26 @@ export function lineasDe(a: Lineas | null | undefined, esSoat = false): { numero
   const soat = esSoat ? limpias([a?.linea_soat_1, a?.linea_soat_2]) : []
   if (soat.length) return { numeros: soat, soat: true }
   return { numeros: limpias([a?.linea_emergencia_1, a?.linea_emergencia_2]), soat: false }
+}
+
+/**
+ * La aseguradora del catálogo a la que corresponde el nombre que trae el RUNT ("SEGUROS GENERALES
+ * SURAMERICANA S.A." → "SURA"): la activa de nombre más largo que esté contenida en el del RUNT.
+ */
+export function aseguradoraDelRunt<T extends Pick<Aseguradora, 'nombre_aseg' | 'estado_aseg'>>(nombreRunt: string | null | undefined, catalogo: T[]): T | null {
+  const limpio = (s: string) => normalizarTexto(s).replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+  const objetivo = ` ${limpio(nombreRunt ?? '')} `
+  let mejor: T | null = null
+  let largo = 0
+  for (const a of catalogo) {
+    const n = limpio(a.nombre_aseg)
+    if (!a.estado_aseg || n.length < 4 || n === 'INDEFINIDA' || n.length <= largo) continue
+    if (objetivo.includes(n)) {
+      mejor = a
+      largo = n.length
+    }
+  }
+  return mejor
 }
 
 /** Mensaje listo para pegar en WhatsApp. null si la aseguradora no tiene líneas cargadas. */
