@@ -8,8 +8,8 @@ import { Boton } from '@/components/ui/button'
 import { Input } from '@/components/ui/campos'
 import { useCatalogo } from '@/datos/catalogos'
 import { buscarRapido, type PolizaRapida } from '@/datos/busquedaRapida'
-import { useRunt } from '@/datos/runt'
-import { aseguradoraDelRunt, enlaceTel, lineasDe, mensajeEmergencia, separarVigentes, textoDeBusqueda } from '@/datos/busquedaRapidaLogica'
+import { useRunt, type VehiculoRunt } from '@/datos/runt'
+import { aseguradoraDelRunt, enlaceTel, esIndefinida, lineasDe, mensajeEmergencia, separarVigentes, soatDeFicha, textoDeBusqueda } from '@/datos/busquedaRapidaLogica'
 import { celularWhatsapp } from '@/datos/mensajeLogica'
 import { esRegistroSoat } from '@/datos/soatRtmLogica'
 import { mensajeAmigable } from '@/lib/errores'
@@ -53,43 +53,48 @@ function Lineas({ lineas, soat, mensaje }: { lineas: string[]; soat: boolean; me
 }
 
 /** El SOAT de una placa según el RUNT (la consulta ya guardada), aunque no esté registrado como póliza. */
-function SoatDelRunt({ placa, catalogo }: { placa: string; catalogo: Aseguradora[] }) {
-  const runt = useRunt([placa])
-  const f = runt.data?.find((x) => x.placa === placa)
-  if (!f?.encontrado || !f.soat_aseguradora) return null
-  const aseg = aseguradoraDelRunt(f.soat_aseguradora, catalogo)
+function SoatDelRunt({ placa, ficha: f, catalogo }: { placa: string; ficha: VehiculoRunt | undefined; catalogo: Aseguradora[] }) {
+  const s = f?.encontrado ? soatDeFicha(f) : null
+  if (!f || !s) return null
+  const aseg = aseguradoraDelRunt(s.aseguradora, catalogo)
   const { numeros, soat } = lineasDe(aseg, true)
-  const nombre = aseg?.nombre_aseg ?? f.soat_aseguradora
-  const vencido = !!f.soat_vence && f.soat_vence < aISO(hoy())!
+  const nombre = aseg?.nombre_aseg ?? s.aseguradora
+  const vencido = !!s.vence && s.vence < aISO(hoy())!
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-line bg-navy-soft/40 p-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-[12px] font-bold tracking-wide text-ink-soft uppercase">SOAT según el RUNT · {placa}</span>
-        <span className="font-bold">{f.soat_aseguradora}</span>
-        {f.soat_numero && <span className="num text-[13px] text-ink-soft">N.º {f.soat_numero}</span>}
-        {f.soat_vence && <span className={vencido ? 'text-[13px] font-semibold text-danger' : 'text-[13px] text-ink-soft'}>{vencido ? 'venció' : 'vence'} el {fmtFecha(aFecha(f.soat_vence))}</span>}
+        <span className="font-bold">{s.aseguradora}</span>
+        {s.numero && <span className="num text-[13px] text-ink-soft">N.º {s.numero}</span>}
+        {s.vence && <span className={vencido ? 'text-[13px] font-semibold text-danger' : 'text-[13px] text-ink-soft'}>{vencido ? 'venció' : 'vence'} el {fmtFecha(aFecha(s.vence))}</span>}
         <span className="ml-auto text-[12px] text-ink-soft">Consultado el {fmtFecha(aFecha(f.consultado_en.slice(0, 10)))}</span>
       </div>
       {aseg ? (
         <Lineas lineas={numeros} soat={soat} mensaje={mensajeEmergencia(nombre, numeros, placa, soat)} />
       ) : (
         <p className="text-[13px] text-ink-soft">
-          No encontré “{f.soat_aseguradora}” en su catálogo de aseguradoras. Agréguela en <Link to="/catalogos/aseguradoras" className="font-semibold text-navy underline">Catálogos › Aseguradoras</Link> con su línea de SOAT.
+          No encontré “{s.aseguradora}” en su catálogo de aseguradoras. Agréguela en <Link to="/catalogos/aseguradoras" className="font-semibold text-navy underline">Catálogos › Aseguradoras</Link> con su línea de SOAT.
         </p>
       )}
     </div>
   )
 }
 
-function Poliza({ p, aseg }: { p: PolizaRapida; aseg: Aseguradora | undefined }) {
-  const { numeros: lineas, soat } = lineasDe(aseg, esRegistroSoat(p.nombre_ramo, p.nombre_prod))
-  const nombreAseg = p.nombre_aseg ?? aseg?.nombre_aseg ?? 'la aseguradora'
+function Poliza({ p, aseg: delCatalogo, ficha, catalogo }: { p: PolizaRapida; aseg: Aseguradora | undefined; ficha: VehiculoRunt | undefined; catalogo: Aseguradora[] }) {
+  // Un SOAT registrado sin aseguradora ("INDEFINIDA") toma la que dice el RUNT para esa placa.
+  const esSoat = esRegistroSoat(p.nombre_ramo, p.nombre_prod)
+  const delRunt = esSoat && esIndefinida(p.nombre_aseg) ? soatDeFicha(ficha) : null
+  const encontrada = delRunt ? aseguradoraDelRunt(delRunt.aseguradora, catalogo) : null
+  const aseg = encontrada ?? delCatalogo
+  const { numeros: lineas, soat } = lineasDe(aseg, esSoat)
+  const nombreAseg = (encontrada ? encontrada.nombre_aseg : esIndefinida(p.nombre_aseg) && delRunt ? delRunt.aseguradora : p.nombre_aseg) ?? aseg?.nombre_aseg ?? 'la aseguradora'
   const placa = extraerPlaca(p.bien_asegurado)
   const mensaje = mensajeEmergencia(nombreAseg, lineas, placa, soat)
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-bold">{nombreAseg}</span>
+        {delRunt && <span className="text-[12px] text-ink-soft">(según el RUNT)</span>}
         <span className="text-[13px]">{p.nombre_ramo}</span>
         {p.bien_asegurado && <span className="min-w-0 truncate text-[13px] text-ink-soft">{p.bien_asegurado}</span>}
         <Link to={`/polizas/${p.id}`} className="ml-auto text-[13px] font-semibold text-navy underline">
@@ -118,6 +123,17 @@ export default function BusquedaRapida() {
     const alfa = buscado.replace(/[^0-9A-Za-z]/g, '').toUpperCase()
     return extraerPlaca(buscado) === alfa ? alfa : null
   }, [buscado])
+  // Fichas del RUNT ya guardadas de las placas que se ven (la buscada y las de los SOAT encontrados).
+  const placas = useMemo(() => {
+    const s = new Set<string>(placaBuscada ? [placaBuscada] : [])
+    for (const p of consulta.data ?? []) {
+      const pl = esRegistroSoat(p.nombre_ramo, p.nombre_prod) ? extraerPlaca(p.bien_asegurado) : null
+      if (pl) s.add(pl)
+    }
+    return [...s].slice(0, 30)
+  }, [placaBuscada, consulta.data])
+  const runt = useRunt(placas)
+  const fichas = useMemo(() => new Map((runt.data ?? []).map((f) => [f.placa, f])), [runt.data])
   const porId = useMemo(() => new Map((aseguradoras.data ?? []).map((a) => [a.id, a])), [aseguradoras.data])
 
   const grupos = useMemo(() => {
@@ -157,7 +173,7 @@ export default function BusquedaRapida() {
         {consulta.isError && <Aviso>{mensajeAmigable(consulta.error, 'No se pudo buscar')}</Aviso>}
         {buscado && consulta.data && (
           <>
-            {placaBuscada && <SoatDelRunt placa={placaBuscada} catalogo={aseguradoras.data ?? []} />}
+            {placaBuscada && <SoatDelRunt placa={placaBuscada} ficha={fichas.get(placaBuscada)} catalogo={aseguradoras.data ?? []} />}
             {consulta.data.length === 0 && <p className="text-[14px] text-ink-soft">No se encontró nada con “{buscado}”.</p>}
             {grupos && (
               <>
@@ -176,7 +192,7 @@ export default function BusquedaRapida() {
                           </a>
                         )}
                       </div>
-                      {g.polizas.map((p) => <Poliza key={p.id} p={p} aseg={p.aseg_id != null ? porId.get(p.aseg_id) : undefined} />)}
+                      {g.polizas.map((p) => <Poliza key={p.id} p={p} aseg={p.aseg_id != null ? porId.get(p.aseg_id) : undefined} ficha={fichas.get(extraerPlaca(p.bien_asegurado) ?? '')} catalogo={aseguradoras.data ?? []} />)}
                     </div>
                   )
                 })}

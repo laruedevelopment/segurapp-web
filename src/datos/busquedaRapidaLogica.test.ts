@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aseguradoraDelRunt, enlaceTel, filtroRapido, lineasDe, mensajeEmergencia, separarVigentes, textoDeBusqueda } from './busquedaRapidaLogica'
+import { aseguradoraDelRunt, enlaceTel, esIndefinida, soatDeFicha, filtroRapido, lineasDe, mensajeEmergencia, separarVigentes, textoDeBusqueda } from './busquedaRapidaLogica'
 
 describe('búsqueda rápida', () => {
   it('pide al menos 3 letras o dígitos', () => {
@@ -29,6 +29,15 @@ describe('búsqueda rápida', () => {
     expect(de('SEGUROS BOLIVAR S.A.')).toBeUndefined()
     expect(de('OTRA COMPAÑIA')).toBeUndefined()
     expect(de(null)).toBeUndefined()
+  })
+  it('toma el SOAT de la ficha, o de su detalle si las columnas vienen vacías', () => {
+    expect(soatDeFicha({ soat_aseguradora: 'X', soat_numero: '1', soat_vence: '2027-01-01' })).toEqual({ aseguradora: 'X', numero: '1', vence: '2027-01-01' })
+    expect(soatDeFicha({ soat_aseguradora: null, soat_numero: null, soat_vence: null, datos: { soat: [{ numero: '9', aseguradora: 'Y', vence: '2027-02-02' }] } })).toEqual({ aseguradora: 'Y', numero: '9', vence: '2027-02-02' })
+    expect(soatDeFicha({ soat_aseguradora: null, soat_numero: null, soat_vence: null })).toBeNull()
+    expect(soatDeFicha(undefined)).toBeNull()
+    expect(esIndefinida('INDEFINIDA')).toBe(true)
+    expect(esIndefinida(null)).toBe(true)
+    expect(esIndefinida('SURA')).toBe(false)
   })
   it('separa vigentes de vencidas, las de más tarde primero', () => {
     const f = (id: number, ffin: string | null) => ({ id, cliente_id: 1, nombre_cliente: 'X', aseg_id: 1, ffin_poliza: ffin })

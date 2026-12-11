@@ -80,6 +80,23 @@ export function aseguradoraDelRunt<T extends Pick<Aseguradora, 'nombre_aseg' | '
   return mejor
 }
 
+interface FichaSoat {
+  soat_aseguradora: string | null
+  soat_numero: string | null
+  soat_vence: string | null
+  datos?: { soat?: { numero: string | null; aseguradora: string | null; vence: string | null }[] }
+}
+
+/** El SOAT más reciente de la ficha del RUNT (de las columnas, o del detalle si estas vienen vacías). */
+export function soatDeFicha(f: FichaSoat | null | undefined): { aseguradora: string; numero: string | null; vence: string | null } | null {
+  const d = f?.datos?.soat?.[0]
+  const aseguradora = f?.soat_aseguradora || d?.aseguradora
+  return f && aseguradora ? { aseguradora, numero: f.soat_numero ?? d?.numero ?? null, vence: f.soat_vence ?? d?.vence ?? null } : null
+}
+
+/** ¿La aseguradora de la póliza es la "sin definir" del catálogo? */
+export const esIndefinida = (nombre: string | null | undefined) => !nombre || /^\s*INDEFINIDA\s*$/i.test(nombre)
+
 /** Mensaje listo para pegar en WhatsApp. null si la aseguradora no tiene líneas cargadas. */
 export function mensajeEmergencia(aseguradora: string, lineas: string[], placa?: string | null, soat = false): string | null {
   if (!lineas.length) return null
