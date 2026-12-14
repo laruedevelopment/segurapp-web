@@ -11,6 +11,7 @@ import { BUSQUEDA_RAPIDA, MENU_Y_GUIA, NOVEDADES } from '@/lib/novedades'
 import { Acceso } from './Acceso'
 import BusquedaRapida from './BusquedaRapida'
 import InicioOrdenado from './InicioOrdenado'
+import { cn } from '@/lib/utils'
 
 export default function Inicio() {
   const sesion = useSesion()
@@ -24,10 +25,11 @@ export default function Inicio() {
 
   return (
     <Contenido className={MENU_Y_GUIA ? 'max-w-7xl' : 'max-w-4xl'}>
-      <div className="mb-6 rounded-2xl bg-gradient-to-r from-navy to-navy-dark p-6 text-white">
+      {/* Con el buscador, en el celular el saludo se encoge para que el buscador quede a la mano. */}
+      <div className={cn('mb-6 rounded-2xl bg-gradient-to-r from-navy to-navy-dark p-6 text-white', BUSQUEDA_RAPIDA && 'max-sm:mb-4 max-sm:p-4')}>
         <div className="text-[13px] font-semibold text-white/70">{saludo},</div>
         <div className="text-2xl font-bold">{u?.nombre_usuario || u?.apodo_usuario}</div>
-        <div className="mt-1 text-[13px] text-white/70">¿Qué desea hacer hoy?</div>
+        <div className={cn('mt-1 text-[13px] text-white/70', BUSQUEDA_RAPIDA && 'max-sm:hidden')}>¿Qué desea hacer hoy?</div>
       </div>
       {BUSQUEDA_RAPIDA && <BusquedaRapida />}
       {MENU_Y_GUIA ? <InicioOrdenado /> : (

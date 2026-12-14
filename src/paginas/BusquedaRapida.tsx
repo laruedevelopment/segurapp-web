@@ -26,34 +26,49 @@ async function copiar(texto: string, que: string) {
   }
 }
 
-function Lineas({ lineas, soat, mensaje }: { lineas: string[]; soat: boolean; mensaje: string | null }) {
+/**
+ * Los números de emergencia y cómo enviárselos al cliente. En el celular cada número ocupa su
+ * renglón y los botones son altos (44 px) para tocarlos con el dedo.
+ */
+function Lineas({ lineas, soat, mensaje, wa, deSoat = false }: { lineas: string[]; soat: boolean; mensaje: string | null; wa: string | null; deSoat?: boolean }) {
   if (!lineas.length) {
     return (
       <p className="text-[13px] text-ink-soft">
-        Esta aseguradora no tiene línea de {soat ? 'SOAT ni de emergencia' : 'emergencia'} cargada. Se agrega en <Link to="/catalogos/aseguradoras" className="font-semibold text-navy underline">Catálogos › Aseguradoras</Link>.
+        Esta aseguradora no tiene línea de {deSoat ? 'SOAT ni de emergencia' : 'emergencia'} cargada. Se agrega en <Link to="/catalogos/aseguradoras" className="font-semibold text-navy underline">Catálogos › Aseguradoras</Link>.
       </p>
     )
   }
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
       {soat && <span className="text-[13px] font-semibold text-ink-soft">Línea del SOAT:</span>}
       {lineas.map((n) => (
-        <span key={n} className="inline-flex items-center gap-1">
-          <a href={enlaceTel(n)} className="num inline-flex h-9 items-center gap-1.5 rounded-l-[10px] border border-line-strong px-3 text-[15px] font-bold hover:bg-muted">
-            <Phone className="size-4 text-green" /> {n}
+        <span key={n} className="flex items-stretch">
+          <a href={enlaceTel(n)} aria-label={`Llamar al ${n}`} className="num inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-l-[10px] border border-line-strong bg-surface px-3 text-[17px] font-bold hover:bg-muted sm:min-h-9 sm:text-[15px]">
+            <Phone className="size-4 shrink-0 text-green" /> {n}
           </a>
-          <button type="button" aria-label={`Copiar ${n}`} title="Copiar el número" onClick={() => void copiar(n, 'Número')} className="-ml-1 inline-flex size-9 items-center justify-center rounded-r-[10px] border border-line-strong hover:bg-muted">
+          <button type="button" aria-label={`Copiar ${n}`} title="Copiar el número" onClick={() => void copiar(n, 'Número')} className="-ml-px inline-flex w-12 items-center justify-center rounded-r-[10px] border border-line-strong bg-surface hover:bg-muted sm:w-9">
             <Copy className="size-4" />
           </button>
         </span>
       ))}
-      {mensaje && <Boton tamano="sm" variante="fantasma" onClick={() => void copiar(mensaje, 'Mensaje')}>Copiar mensaje</Boton>}
+      {mensaje && (
+        <div className="grid auto-cols-fr grid-flow-col gap-2 sm:flex">
+          {wa && (
+            <a href={`https://wa.me/${wa}?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-green px-3 text-[13px] font-semibold text-white hover:opacity-90 sm:min-h-9">
+              <MessageCircle className="size-4 shrink-0" /> <span><span className="max-sm:hidden">Enviar por </span>WhatsApp</span>
+            </a>
+          )}
+          <button type="button" onClick={() => void copiar(mensaje, 'Mensaje')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-line-strong bg-surface px-3 text-[13px] font-semibold text-navy hover:bg-muted sm:min-h-9">
+            <Copy className="size-4 shrink-0 max-sm:hidden" /> Copiar mensaje
+          </button>
+        </div>
+      )}
     </div>
   )
 }
 
 /** El SOAT de una placa según el RUNT (la consulta ya guardada), aunque no esté registrado como póliza. */
-function SoatDelRunt({ placa, ficha: f, catalogo, cargando }: { placa: string; ficha: VehiculoRunt | undefined; catalogo: Aseguradora[]; cargando: boolean }) {
+function SoatDelRunt({ placa, ficha: f, catalogo, cargando, wa }: { placa: string; ficha: VehiculoRunt | undefined; catalogo: Aseguradora[]; cargando: boolean; wa: string | null }) {
   const s = f?.encontrado ? soatDeFicha(f) : null
   if (!f || !s) {
     if (cargando) return null
@@ -70,10 +85,10 @@ function SoatDelRunt({ placa, ficha: f, catalogo, cargando }: { placa: string; f
         <span className="font-bold">{s.aseguradora}</span>
         {s.numero && <span className="num text-[13px] text-ink-soft">N.º {s.numero}</span>}
         {s.vence && <span className={vencido ? 'text-[13px] font-semibold text-danger' : 'text-[13px] text-ink-soft'}>{vencido ? 'venció' : 'vence'} el {fmtFecha(aFecha(s.vence))}</span>}
-        <span className="ml-auto text-[12px] text-ink-soft">Consultado el {fmtFecha(aFecha(f.consultado_en.slice(0, 10)))}</span>
+        <span className="text-[12px] text-ink-soft sm:ml-auto">Consultado el {fmtFecha(aFecha(f.consultado_en.slice(0, 10)))}</span>
       </div>
       {aseg ? (
-        <Lineas lineas={numeros} soat={soat} mensaje={mensajeEmergencia(nombre, numeros, placa, soat)} />
+        <Lineas lineas={numeros} soat={soat} deSoat wa={wa} mensaje={mensajeEmergencia(nombre, numeros, placa, soat)} />
       ) : (
         <p className="text-[13px] text-ink-soft">
           No encontré “{s.aseguradora}” en su catálogo de aseguradoras. Agréguela en <Link to="/catalogos/aseguradoras" className="font-semibold text-navy underline">Catálogos › Aseguradoras</Link> con su línea de SOAT.
@@ -96,15 +111,15 @@ function Poliza({ p, aseg: delCatalogo, ficha, catalogo }: { p: PolizaRapida; as
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-bold">{nombreAseg}</span>
+        <span className="text-[16px] font-bold sm:text-[14px]">{nombreAseg}</span>
         {delRunt && <span className="text-[12px] text-ink-soft">(según el RUNT)</span>}
         <span className="text-[13px]">{p.nombre_ramo}</span>
-        {p.bien_asegurado && <span className="min-w-0 truncate text-[13px] text-ink-soft">{p.bien_asegurado}</span>}
-        <Link to={`/polizas/${p.id}`} className="ml-auto text-[13px] font-semibold text-navy underline">
+        {p.bien_asegurado && <span className="w-full min-w-0 break-words text-[13px] text-ink-soft sm:w-auto sm:truncate">{p.bien_asegurado}</span>}
+        <Link to={`/polizas/${p.id}`} className="w-full py-1 text-[13px] font-semibold text-navy underline sm:ml-auto sm:w-auto sm:py-0">
           Póliza {p.nro_poliza} · vence {fmtFecha(aFecha(p.ffin_poliza))}
         </Link>
       </div>
-      <Lineas lineas={lineas} soat={soat} mensaje={mensaje} />
+      <Lineas lineas={lineas} soat={soat} deSoat={esSoat} mensaje={mensaje} wa={celularWhatsapp(p.tel_cliente)} />
     </div>
   )
 }
@@ -157,18 +172,26 @@ export default function BusquedaRapida() {
   return (
     <section aria-label="Búsqueda rápida" className="mb-6 flex flex-col gap-3">
       <h2 className="text-[12px] font-bold tracking-wide text-ink-soft uppercase">Búsqueda rápida</h2>
-      <Tarjeta className="flex flex-col gap-3 p-4">
+      <Tarjeta className="flex flex-col gap-3 p-3 sm:p-4">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-soft" />
           <Input
             type="search"
             className="h-12 pl-10 text-[16px]"
-            placeholder="Placa, cédula o NIT, o nombre del cliente"
+            placeholder="Placa, cédula, NIT o nombre"
+            enterKeyHint="search"
+            autoCapitalize="off"
+            spellCheck={false}
             aria-label="Buscar por placa, documento o nombre"
             autoComplete="off"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') setBuscado(textoDeBusqueda(texto) ?? '') }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return
+              setBuscado(textoDeBusqueda(texto) ?? '')
+              // En el celular, "Buscar" del teclado lo esconde para ver los resultados.
+              if (window.matchMedia('(pointer: coarse)').matches) e.currentTarget.blur()
+            }}
           />
         </div>
         {texto.trim() && !textoDeBusqueda(texto) && <p className="text-[13px] text-ink-soft">Escriba al menos 3 caracteres.</p>}
@@ -176,7 +199,7 @@ export default function BusquedaRapida() {
         {consulta.isError && <Aviso>{mensajeAmigable(consulta.error, 'No se pudo buscar')}</Aviso>}
         {buscado && consulta.data && (
           <>
-            {placaBuscada && <SoatDelRunt placa={placaBuscada} ficha={fichas.get(placaBuscada)} catalogo={aseguradoras.data ?? []} cargando={runt.isPending} />}
+            {placaBuscada && <SoatDelRunt placa={placaBuscada} ficha={fichas.get(placaBuscada)} catalogo={aseguradoras.data ?? []} cargando={runt.isPending} wa={new Set(consulta.data.map((p) => p.cliente_id)).size === 1 ? celularWhatsapp(consulta.data[0].tel_cliente) : null} />}
             {consulta.data.length === 0 && <p className="text-[14px] text-ink-soft">No se encontró nada con “{buscado}”.</p>}
             {grupos && (
               <>
@@ -190,7 +213,7 @@ export default function BusquedaRapida() {
                         {g.cliente.doc_cliente && <span className="num text-[13px] text-ink-soft">{g.cliente.tipodoc_cliente} {g.cliente.doc_cliente}</span>}
                         {g.cliente.tel_cliente && <span className="num text-[13px] text-ink-soft">{g.cliente.tel_cliente}</span>}
                         {wa && (
-                          <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp" className="inline-flex size-8 items-center justify-center rounded-[10px] border border-line-strong text-green hover:bg-muted">
+                          <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp" className="inline-flex size-11 items-center justify-center rounded-[10px] border border-line-strong text-green hover:bg-muted sm:size-8">
                             <MessageCircle className="size-4" />
                           </a>
                         )}
