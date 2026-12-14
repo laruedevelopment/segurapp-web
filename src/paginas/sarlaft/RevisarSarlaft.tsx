@@ -10,6 +10,7 @@ import { avisosSarlaft, datosParaGuardar, enlaceValido, filasDe, nombreDe, SECCI
 import { causaAmigable } from '@/lib/errores'
 import { aISO, hoy } from '@/lib/fechas'
 import { normalizarAlfanumerico } from '@/lib/filtros'
+import { ENLACE_PDF } from '@/lib/novedades'
 import { useSesion } from '@/lib/sesion'
 import { cn } from '@/lib/utils'
 
@@ -131,9 +132,11 @@ export default function RevisarSarlaft({ lectura, onCerrar }: { lectura: Record<
           <Campo etiqueta="Aseguradora" ayuda="Vacío si es el formato general">
             <Input maxLength={120} value={aseguradora} onChange={(e) => setAseguradora(e.target.value)} />
           </Campo>
-          <Campo etiqueta="Enlace al PDF (opcional)" ayuda="Dónde quedó guardado, por ejemplo en Drive">
-            <Input type="url" placeholder="https://" value={enlace} onChange={(e) => setEnlace(e.target.value)} />
-          </Campo>
+          {ENLACE_PDF && (
+            <Campo etiqueta="Enlace al PDF (opcional)" ayuda="Dónde quedó guardado, por ejemplo en Drive">
+              <Input type="url" placeholder="https://" value={enlace} onChange={(e) => setEnlace(e.target.value)} />
+            </Campo>
+          )}
         </div>
         {SECCIONES.map((s) => (
           <fieldset key={s.titulo} className="flex flex-col gap-2">

@@ -66,3 +66,6 @@ export const BUSQUEDA_RAPIDA: boolean = true
 
 /** En revisión: módulo SARLAFT y permisos por rol. */
 export const SARLAFT: boolean = ES_AMBIENTE_PRUEBAS
+
+/** Aplazado: guardar y abrir el enlace al PDF (Drive u otro). Oculto también en pruebas. */
+export const ENLACE_PDF: boolean = false

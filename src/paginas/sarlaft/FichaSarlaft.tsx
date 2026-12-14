@@ -14,6 +14,7 @@ import { anularSarlaft, CLAVE_SARLAFT, clientesPorDocumento, guardarEnlaceSarlaf
 import { avisosSarlaft, enlaceValido, ESTADOS, estadoSarlaft, filasDe, SECCIONES, type CampoSarlaft, type Sarlaft, type ValorDato } from '@/datos/sarlaftLogica'
 import { causaAmigable, mensajeAmigable } from '@/lib/errores'
 import { aFecha, aISO, fmtFecha, hoy } from '@/lib/fechas'
+import { ENLACE_PDF } from '@/lib/novedades'
 import { fmtDinero, fmtDoc } from '@/lib/numeros'
 
 function mostrar(c: CampoSarlaft, v: ValorDato) {
@@ -107,7 +108,7 @@ export default function FichaSarlaft() {
                 <Etiqueta tono={estado.tono}>{estado.texto}</Etiqueta>
                 <span className="text-[13px]">Llenado el {fmtFecha(aFecha(s.fecha_diligenciamiento))} · {s.aseguradora ?? 'Formato general'}</span>
               </div>
-              <Enlace key={s.id} s={s} editar={nivel === 'E'} />
+              {ENLACE_PDF && <Enlace key={s.id} s={s} editar={nivel === 'E'} />}
               {validos.length > 1 && (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[12px] font-semibold text-ink-soft">Formularios:</span>
