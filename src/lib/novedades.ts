@@ -61,8 +61,8 @@ export const DESCARTAR_TODOS: boolean = true
 /** Publicado: editar desde Mensajes el texto de la técnico-mecánica. */
 export const RTM_EDITABLE: boolean = true
 
-/** En revisión: líneas de emergencia de las aseguradoras y búsqueda rápida en el Inicio. */
-export const BUSQUEDA_RAPIDA: boolean = ES_AMBIENTE_PRUEBAS
+/** Publicado: líneas de emergencia de las aseguradoras y búsqueda rápida en el Inicio. */
+export const BUSQUEDA_RAPIDA: boolean = true
 
 /** En revisión: módulo SARLAFT y permisos por rol. */
 export const SARLAFT: boolean = ES_AMBIENTE_PRUEBAS
