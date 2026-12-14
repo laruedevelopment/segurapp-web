@@ -15,6 +15,14 @@ export async function listarSarlaft(): Promise<ResumenSarlaft[]> {
   }
 }
 
+/** Solo lo necesario para mostrar el estado, sin los datos financieros. */
+export async function ultimoSarlaftDe(docNorm: string): Promise<ResumenSarlaft | null> {
+  const { data, error } = await db.from('sarlaft').select(RESUMEN).eq('doc_norm', docNorm).eq('anulado', false)
+    .order('fecha_diligenciamiento', { ascending: false }).order('id', { ascending: false }).limit(1)
+  if (error) throw error
+  return ((data ?? [])[0] as unknown as ResumenSarlaft | undefined) ?? null
+}
+
 /** Todos los formularios de una persona, del más reciente al más antiguo. */
 export async function historialSarlaft(docNorm: string): Promise<Sarlaft[]> {
   const { data, error } = await db.from('sarlaft').select(`${RESUMEN}, datos, fcreado`).eq('doc_norm', docNorm)
@@ -45,7 +53,8 @@ export async function guardarSarlaft(f: Omit<Sarlaft, 'id' | 'anulado' | 'fcread
 }
 
 export async function anularSarlaft(id: number) {
-  const { error } = await db.from('sarlaft').update({ anulado: true }).eq('id', id)
+  // Por la función de la base: comprueba el permiso, deja quién y cuándo, y avisa si no anuló nada.
+  const { error } = await db.rpc('sarlaft_anular', { p_id: id })
   if (error) throw error
 }
 

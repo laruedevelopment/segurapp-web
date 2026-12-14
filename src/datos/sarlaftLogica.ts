@@ -189,6 +189,7 @@ const vacio = (v: DatosSarlaft[string] | undefined) => v == null || v === ''
 export function avisosSarlaft(d: DatosSarlaft): string[] {
   const r: string[] = []
   if (d.firmado === false) r.push('El formulario no aparece firmado.')
+  if (d.autoriza_datos === false) r.push('La persona no autoriza el tratamiento de sus datos.')
   const faltan = [
     ['la actividad (ocupación o tipo de actividad)', vacio(d.ocupacion) && vacio(d.tipo_actividad)],
     ['los ingresos mensuales', vacio(d.ingresos_mensuales)],

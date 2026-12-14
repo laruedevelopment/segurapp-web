@@ -117,6 +117,10 @@ const RPC: Record<string, (a: Record<string, unknown>) => unknown> = {
   },
   facturacion_config_guardar: () => null,
   nivel_modulo: () => 'E',
+  sarlaft_anular: (a) => {
+    const f = (T.sarlaft ?? []).find((x) => x.id === a.p_id)
+    if (f) f.anulado = true
+  },
 }
 
 // ── Funciones de IA y login (simulados) ─────────────────────────────────────
