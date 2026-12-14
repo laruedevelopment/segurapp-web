@@ -1,6 +1,7 @@
 // Búsqueda rápida del Inicio: encontrar las pólizas de un cliente por placa, documento o nombre, y
 // armar lo que el asesor le reenvía (la línea de emergencia de la aseguradora).
 
+import { ASISTENCIA } from '@/lib/novedades'
 import { ilikeContiene, normalizarAlfanumerico, normalizarTexto, valorFiltro } from '@/lib/filtros'
 import { extraerPlaca } from '@/lib/placa'
 import type { Aseguradora } from '@/lib/tipos'
@@ -101,7 +102,8 @@ export const esIndefinida = (nombre: string | null | undefined) => !nombre || /^
 export function mensajeEmergencia(aseguradora: string, lineas: string[], placa?: string | null, soat = false): string | null {
   if (!lineas.length) return null
   const numeros = lineas.length === 1 ? lineas[0] : `${lineas[0]} o ${lineas[1]}`
-  return `Línea de ${soat ? 'atención del SOAT' : 'emergencia'} de ${aseguradora}${placa ? ` para el vehículo ${placa}` : ''}: ${numeros}`
+  const tipo = ASISTENCIA ? (soat ? 'asistencia del SOAT' : 'asistencia') : soat ? 'atención del SOAT' : 'emergencia'
+  return `Línea de ${tipo} de ${aseguradora}${placa ? ` para el vehículo ${placa}` : ''}: ${numeros}`
 }
 
 /** Número para el enlace tel: (solo dígitos y +, #, *). */

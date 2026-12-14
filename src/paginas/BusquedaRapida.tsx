@@ -16,6 +16,9 @@ import { mensajeAmigable } from '@/lib/errores'
 import { aFecha, aISO, fmtFecha, hoy } from '@/lib/fechas'
 import { extraerPlaca } from '@/lib/placa'
 import type { Aseguradora } from '@/lib/tipos'
+import { ASISTENCIA } from '@/lib/novedades'
+
+const PALABRA = ASISTENCIA ? 'asistencia' : 'emergencia'
 
 async function copiar(texto: string, que: string) {
   try {
@@ -34,7 +37,7 @@ function Lineas({ lineas, soat, mensaje, wa, deSoat = false }: { lineas: string[
   if (!lineas.length) {
     return (
       <p className="text-[13px] text-ink-soft">
-        Esta aseguradora no tiene línea de {deSoat ? 'SOAT ni de emergencia' : 'emergencia'} cargada. Se agrega en <Link to="/catalogos/aseguradoras" className="font-semibold text-navy underline">Catálogos › Aseguradoras</Link>.
+        Esta aseguradora no tiene línea de {deSoat ? `SOAT ni de ${PALABRA}` : PALABRA} cargada. Se agrega en <Link to="/catalogos/aseguradoras" className="font-semibold text-navy underline">Catálogos › Aseguradoras</Link>.
       </p>
     )
   }

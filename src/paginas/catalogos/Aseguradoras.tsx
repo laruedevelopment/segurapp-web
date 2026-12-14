@@ -4,7 +4,7 @@ import { Chip } from '@/components/ui/basicos'
 import { Campo, Casilla, Input } from '@/components/ui/campos'
 import type { Columna } from '@/components/ui/tabla'
 import { actualizarEnCatalogo, crearEnCatalogo, useCatalogo, useRefrescarCatalogo } from '@/datos/catalogos'
-import { BUSQUEDA_RAPIDA } from '@/lib/novedades'
+import { ASISTENCIA, BUSQUEDA_RAPIDA } from '@/lib/novedades'
 import { fmtNum } from '@/lib/numeros'
 import type { Aseguradora } from '@/lib/tipos'
 import {
@@ -25,6 +25,12 @@ import {
 } from './comun'
 import { limpiar, nitLimpio } from './utilidades'
 
+const PALABRA = ASISTENCIA ? 'asistencia' : 'emergencia'
+const numeros = (...n: (string | null | undefined)[]) => n.filter(Boolean).join(' · ')
+const columnaNumeros = (id: string, titulo: string, de: (a: Aseguradora) => string): Columna<Aseguradora> => ({
+  id, titulo, ancho: 210, celda: (a) => <span className="num">{de(a)}</span>, ordenar: (a) => de(a), titleDe: de,
+})
+
 export default function Aseguradoras() {
   const consulta = useCatalogo('aseguradoras')
   const refrescar = useRefrescarCatalogo()
@@ -38,7 +44,7 @@ export default function Aseguradoras() {
       (consulta.data ?? []).filter(
         (a) =>
           (!soloActivas || a.estado_aseg) &&
-          coincide(texto, a.id, a.nombre_aseg, a.nit_aseg, a.clave, a.estado_aseg ? 'activa' : 'inactiva'),
+          coincide(texto, a.id, a.nombre_aseg, a.nit_aseg, a.clave, a.estado_aseg ? 'activa' : 'inactiva', ...(ASISTENCIA ? [a.linea_emergencia_1, a.linea_emergencia_2, a.linea_soat_1, a.linea_soat_2] : [])),
       ),
     [consulta.data, soloActivas, texto],
   )
@@ -48,6 +54,12 @@ export default function Aseguradoras() {
     { id: 'nombre', titulo: 'Nombre', ancho: 300, celda: (a) => <span className="font-medium">{a.nombre_aseg}</span>, ordenar: (a) => a.nombre_aseg.toLowerCase(), titleDe: (a) => a.nombre_aseg },
     { id: 'clave', titulo: 'Clave', ancho: 100, celda: (a) => <span className="num">{a.clave ?? ''}</span>, ordenar: (a) => a.clave },
     { id: 'nit', titulo: 'NIT', ancho: 150, celda: (a) => <span className="num">{a.nit_aseg ?? ''}</span>, ordenar: (a) => a.nit_aseg },
+    ...(ASISTENCIA
+      ? [
+          columnaNumeros('asistencia', 'Asistencia', (a) => numeros(a.linea_emergencia_1, a.linea_emergencia_2)),
+          columnaNumeros('asistenciaSoat', 'Asistencia SOAT', (a) => numeros(a.linea_soat_1, a.linea_soat_2)),
+        ]
+      : []),
     { id: 'estado', titulo: 'Estado', ancho: 100, celda: (a) => <EtiquetaEstado activo={a.estado_aseg} femenino />, ordenar: (a) => (a.estado_aseg ? 0 : 1) },
     {
       id: 'acciones',
@@ -173,14 +185,14 @@ function FormularioAseguradora({ aseguradora, onCerrar }: { aseguradora: Asegura
         <Casilla marcada={activa} onCambio={setActiva} etiqueta="Aseguradora activa" />
       </Seccion>
       {BUSQUEDA_RAPIDA && (
-        <Seccion titulo="Líneas de emergencia">
-          <Campo etiqueta="Línea de emergencia 1 (opcional)" error={errores.linea1} ayuda="Donde llama el cliente si le pasa algo.">
+        <Seccion titulo={`Líneas de ${PALABRA}`}>
+          <Campo etiqueta={`Línea de ${PALABRA} 1 (opcional)`} error={errores.linea1} ayuda="Donde llama el cliente si le pasa algo.">
             <Input className="num" inputMode="tel" value={linea1} onChange={(e) => setLinea1(e.target.value)} />
           </Campo>
-          <Campo etiqueta="Línea de emergencia 2 (opcional)" error={errores.linea2}>
+          <Campo etiqueta={`Línea de ${PALABRA} 2 (opcional)`} error={errores.linea2}>
             <Input className="num" inputMode="tel" value={linea2} onChange={(e) => setLinea2(e.target.value)} />
           </Campo>
-          <Campo etiqueta="Línea del SOAT 1 (opcional)" error={errores.soat1} ayuda="Si está vacía, para el SOAT se usa la de emergencia.">
+          <Campo etiqueta="Línea del SOAT 1 (opcional)" error={errores.soat1} ayuda={`Si está vacía, para el SOAT se usa la de ${PALABRA}.`}>
             <Input className="num" inputMode="tel" value={soat1} onChange={(e) => setSoat1(e.target.value)} />
           </Campo>
           <Campo etiqueta="Línea del SOAT 2 (opcional)" error={errores.soat2}>

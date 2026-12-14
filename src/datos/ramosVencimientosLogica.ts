@@ -1,13 +1,15 @@
 // Qué ramos se ven en las listas de vencimientos. Todos arrancan marcados menos Cumplimiento, que
 // normalmente no se gestiona como renovación, y la técnico-mecánica (se muestran con un clic).
 
+import { ASISTENCIA } from '@/lib/novedades'
+
 /** Marcas que el usuario cambió: ramo → visible. Lo que no esté aquí sigue la regla por defecto. */
 export type MarcasRamo = Record<string, boolean>
 
 export const SIN_RAMO = 'Sin ramo'
 export const nombreRamo = (r: string | null | undefined) => r?.trim() || SIN_RAMO
 
-export const apagadoPorDefecto = (ramo: string) => /CUMPLIMIENTO|T[EÉ]CNICO-MEC[AÁ]NICA/i.test(ramo)
+export const apagadoPorDefecto = (ramo: string) => /CUMPLIMIENTO|T[EÉ]CNICO-MEC[AÁ]NICA/i.test(ramo) || (ASISTENCIA && /^SOAT$/i.test(ramo))
 
 export const ramoVisible = (marcas: MarcasRamo, ramo: string | null | undefined) => {
   const n = nombreRamo(ramo)
