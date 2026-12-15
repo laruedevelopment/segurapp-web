@@ -33,7 +33,8 @@ import { esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import type { PolizaLista } from '@/lib/tipos'
 import { useEsAncha, useMediaQuery } from '@/lib/useMediaQuery'
 import { useEstadoSesion } from '@/lib/estadoSesion'
-import { NOVEDADES } from '@/lib/novedades'
+import { NOVEDADES, OCULTAR_RECORDATORIOS_VIEJOS } from '@/lib/novedades'
+import { esRecordatorioVencido } from '@/datos/soatRtmLogica'
 import { mensajeError } from '@/lib/utils'
 import DialogoEliminar from './DialogoEliminar'
 import { alternarTodasVisibles, estadoSeleccionVisibles } from './seleccionLogica'
@@ -79,6 +80,7 @@ export default function ListaPolizas() {
   const carga = useCargaMasiva()
   const conteoEliminaciones = useConteoEliminaciones()
   const [modoSeleccion, setModoSeleccion] = useState(false)
+  const [verRecordatoriosViejos, setVerRecordatoriosViejos] = useState(false)
   const [sel, setSel] = useState<Set<number>>(new Set())
   const [paraEliminar, setParaEliminar] = useState<{ polizas: PolizaLista[]; grupo: boolean } | null>(null)
 
@@ -122,10 +124,18 @@ export default function ListaPolizas() {
   }, [busqueda, resultadoBusqueda.data, todas.data, recientes.data])
   const completas = !!busqueda || !!todas.data || (recientes.data?.length ?? 0) < LIMITE_RAPIDO
 
+  const hoyISO = new Date().toLocaleDateString('en-CA')
+  const ocultaViejo = (p: PolizaLista) => OCULTAR_RECORDATORIOS_VIEJOS && !verRecordatoriosViejos && esRecordatorioVencido(p, hoyISO)
+  const nViejos = useMemo(
+    () => (OCULTAR_RECORDATORIOS_VIEJOS ? polizas.filter((p) => esRecordatorioVencido(p, hoyISO)).length : 0),
+    [polizas, hoyISO],
+  )
+
   const cumple = useMemo(() => {
     const q = clienteDiferido.trim().toLowerCase()
     const qDoc = q.replace(/\./g, '')
     return (p: PolizaLista, excluir?: string) =>
+      !ocultaViejo(p) &&
       (excluir === 'aseg' || !fAseg || p.nombre_aseg === fAseg) &&
       (excluir === 'ramo' || !fRamo || p.nombre_ramo === fRamo) &&
       (excluir === 'prod' || !fProd || p.nombre_prod === fProd) &&
@@ -134,7 +144,7 @@ export default function ListaPolizas() {
         !q ||
         (p.nombre_cliente ?? '').toLowerCase().includes(q) ||
         (!!qDoc && (p.doc_cliente ?? '').toLowerCase().includes(qDoc)))
-  }, [fAseg, fRamo, fProd, fAsesor, clienteDiferido])
+  }, [fAseg, fRamo, fProd, fAsesor, clienteDiferido, verRecordatoriosViejos, hoyISO])
 
   const filtradas = useMemo(() => polizas.filter((p) => cumple(p)), [polizas, cumple])
 
@@ -522,6 +532,12 @@ export default function ListaPolizas() {
           <FiltroOpciones etiqueta="Ramo" valor={fRamo} opciones={opciones.ramo} onCambio={setFRamo} />
           <FiltroOpciones etiqueta="Producto" valor={fProd} opciones={opciones.prod} onCambio={setFProd} />
           <FiltroOpciones etiqueta="Asesor" valor={fAsesor} opciones={opciones.asesor} onCambio={setFAsesor} />
+          {OCULTAR_RECORDATORIOS_VIEJOS && nViejos > 0 && (
+            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-line-strong bg-surface px-3 text-[13px] text-ink md:h-8">
+              <input type="checkbox" className="size-4 accent-navy" checked={verRecordatoriosViejos} onChange={(e) => setVerRecordatoriosViejos(e.target.checked)} />
+              Ver {fmtNum(nViejos)} recordatorios vencidos
+            </label>
+          )}
           {(hayFiltros || (NOVEDADES && !!texto)) && (
             <Boton variante={NOVEDADES ? 'secundario' : 'fantasma'} tamano="sm" onClick={limpiarFiltros}>
               <X />

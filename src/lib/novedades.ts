@@ -99,3 +99,9 @@ export const RECUPERAR_CLAVE: boolean = true
  * recordatorio vacío y no cuenta en el Tablero.
  */
 export const REC_VACIOS: boolean = ES_AMBIENTE_PRUEBAS
+
+/**
+ * En revisión: la lista de Pólizas no muestra los recordatorios vacíos que ya vencieron (miles de REC SOAT y
+ * REC RTM viejos); una casilla permite verlos. No se borra ni se cambia nada.
+ */
+export const OCULTAR_RECORDATORIOS_VIEJOS: boolean = ES_AMBIENTE_PRUEBAS

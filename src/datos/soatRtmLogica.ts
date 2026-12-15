@@ -33,6 +33,14 @@ export function esRecordatorioVacio(p: { nombre_ramo: string | null; nombre_prod
   return marcado && !p.nro_poliza?.trim() && !Number(p.prima_poliza ?? 0)
 }
 
+/** Recordatorio vacío cuyo fin de vigencia ya pasó: no sirve para seguimiento, solo estorba en la lista. */
+export function esRecordatorioVencido(
+  p: { nombre_ramo: string | null; nombre_prod: string | null; nro_poliza: string | null; prima_poliza: number | null; ffin_poliza: string | null },
+  hoyISO: string,
+): boolean {
+  return esRecordatorioVacio(p) && !!p.ffin_poliza && p.ffin_poliza.slice(0, 10) < hoyISO
+}
+
 export interface SoatRegistrado {
   id: number
   bien_asegurado: string | null

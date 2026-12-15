@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mensajeSoat } from './mensajeLogica'
 import { cruzarSoat } from './soatLogica'
-import { esRecordatorioVacio, proximoVencimiento, soatDelMismoCiclo } from './soatRtmLogica'
+import { esRecordatorioVacio, esRecordatorioVencido, proximoVencimiento, soatDelMismoCiclo } from './soatRtmLogica'
 
 const hoy = new Date(2026, 11, 2)
 
@@ -47,6 +47,13 @@ describe('recordatorios', () => {
     expect(esRecordatorioVacio(fa)).toBe(true)
     expect(esRecordatorioVacio({ ...fa, nro_poliza: '555', prima_poliza: 1000 })).toBe(false)
     expect(esRecordatorioVacio({ ...fa, nombre_prod: 'RECARGO' })).toBe(false)
+  })
+  it('recordatorio vencido: vacío y con la vigencia ya terminada', () => {
+    const r = { nombre_ramo: 'RECORDATORIOS', nombre_prod: 'REC RTM', nro_poliza: null, prima_poliza: 0, ffin_poliza: '2025-03-01 00:00:00+00' }
+    expect(esRecordatorioVencido(r, '2026-12-15')).toBe(true)
+    expect(esRecordatorioVencido({ ...r, ffin_poliza: '2026-12-20' }, '2026-12-15')).toBe(false)
+    expect(esRecordatorioVencido({ ...r, ffin_poliza: null }, '2026-12-15')).toBe(false)
+    expect(esRecordatorioVencido({ ...r, nro_poliza: '123' }, '2026-12-15')).toBe(false)
   })
   it('avisa si ya hay uno del mismo ciclo, no en la renovación siguiente', () => {
     const hay = [{ id: 9, bien_asegurado: 'HHQ 184', nombre_cliente: 'N', ffin_poliza: '2026-11-23' }]
