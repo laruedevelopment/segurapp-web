@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   conteoPorEstado,
+  detalleEnInicio,
   diasPara,
   errorRecordatorio,
   filtrarRecordatorios,
@@ -60,5 +61,15 @@ describe('errorRecordatorio', () => {
     expect(errorRecordatorio(1, 'x'.repeat(121), f)).toMatch(/120/)
     expect(errorRecordatorio(1, 'Todo riesgo', null)).toMatch(/fecha/)
     expect(errorRecordatorio(1, 'Todo riesgo', f)).toBeNull()
+  })
+})
+
+describe('detalleEnInicio', () => {
+  it('explica cuántos hay y cuántos urgen', () => {
+    expect(detalleEnInicio(0, 0)).toBe('Ofrecer seguros más adelante')
+    expect(detalleEnInicio(1, 0)).toBe('1 pendiente, ninguno para hoy')
+    expect(detalleEnInicio(5, 0)).toBe('5 pendientes, ninguno para hoy')
+    expect(detalleEnInicio(5, 1)).toBe('1 para hoy o atrasado · 5 en total')
+    expect(detalleEnInicio(5, 3)).toBe('3 para hoy o atrasados · 5 en total')
   })
 })

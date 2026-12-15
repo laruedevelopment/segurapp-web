@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
-import { AlertTriangle, BarChart3, Building2, CarFront, ClipboardCheck, FilePlus2, FileSpreadsheet, FolderOpen, Gauge, LayoutDashboard, MessageSquareText, ReceiptText, Trash2, WalletCards } from 'lucide-react'
+import { AlertTriangle, BarChart3, BellRing, Building2, CarFront, ClipboardCheck, FilePlus2, FileSpreadsheet, FolderOpen, Gauge, LayoutDashboard, MessageSquareText, ReceiptText, Trash2, WalletCards } from 'lucide-react'
 import { useCasosPendientes } from '@/datos/casos'
 import { useConteoComisionesSospechosas } from '@/datos/comisionesRevision'
 import { useConteoEliminaciones } from '@/datos/eliminacion'
+import { useConteoRecordatoriosOferta } from '@/datos/recordatoriosOferta'
+import { detalleEnInicio } from '@/datos/recordatoriosOfertaLogica'
 import { useConteoVencimientos } from '@/datos/vencimientos'
 import TarjetaSoat from '@/paginas/polizas/TarjetaSoat'
 import TarjetaVencimientos from '@/paginas/polizas/TarjetaVencimientos'
-import { EN_REVISION, SOAT_EN_INICIO } from '@/lib/novedades'
+import { EN_REVISION, RECORDATORIOS_OFERTA, SOAT_EN_INICIO } from '@/lib/novedades'
 import { esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import { ES_PRUEBAS } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -30,6 +32,7 @@ export default function InicioOrdenado() {
   const eliminaciones = useConteoEliminaciones()
   const comisionesRevisar = useConteoComisionesSospechosas()
   const vencimientos = useConteoVencimientos()
+  const recordatorios = useConteoRecordatoriosOferta(RECORDATORIOS_OFERTA)
 
   return (
     <div className="flex flex-col gap-6">
@@ -58,6 +61,16 @@ export default function InicioOrdenado() {
           )}
           {comisiones && (comisionesRevisar.data ?? 0) > 0 && (
             <Acceso a="/polizas/comisiones-revisar" icono={<AlertTriangle />} titulo="Comisiones por revisar" detalle="% de comisión mayor a 100 %" color="bg-warning-soft text-warning" contador={comisionesRevisar.data} />
+          )}
+          {RECORDATORIOS_OFERTA && (
+            <Acceso
+              a="/recordatorios"
+              icono={<BellRing />}
+              titulo="Recordatorios"
+              detalle={detalleEnInicio(recordatorios.data?.pendientes ?? 0, recordatorios.data?.porAtender ?? 0)}
+              color="bg-navy-soft text-navy"
+              contador={recordatorios.data?.porAtender}
+            />
           )}
         </Seccion>
       </div>

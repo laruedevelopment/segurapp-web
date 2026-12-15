@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { aISO } from '@/lib/fechas'
+import { aISO, hoy } from '@/lib/fechas'
 import { db } from '@/lib/supabase'
 import type { EstadoRecordatorio, RecordatorioOferta } from './recordatoriosOfertaLogica'
 
@@ -24,6 +24,22 @@ export async function listarRecordatoriosOferta(): Promise<RecordatorioOferta[]>
 
 export function useRecordatoriosOferta() {
   return useQuery({ queryKey: CLAVE_RECORDATORIOS, queryFn: listarRecordatoriosOferta, staleTime: 30_000 })
+}
+
+/** Cuántos están pendientes y cuántos de ellos son para hoy o ya están atrasados (para el Inicio). */
+export async function contarRecordatoriosOferta(): Promise<{ pendientes: number; porAtender: number }> {
+  const hoyISO = aISO(hoy()) ?? ''
+  const [total, atender] = await Promise.all([
+    db.from('recordatorios_oferta').select('id', { count: 'exact', head: true }).eq('estado', 'P'),
+    db.from('recordatorios_oferta').select('id', { count: 'exact', head: true }).eq('estado', 'P').lte('fecha', hoyISO),
+  ])
+  if (total.error) throw total.error
+  if (atender.error) throw atender.error
+  return { pendientes: total.count ?? 0, porAtender: atender.count ?? 0 }
+}
+
+export function useConteoRecordatoriosOferta(activo: boolean) {
+  return useQuery({ queryKey: [...CLAVE_RECORDATORIOS, 'conteo'], queryFn: contarRecordatoriosOferta, enabled: activo, staleTime: 60_000 })
 }
 
 export interface DatosRecordatorio {

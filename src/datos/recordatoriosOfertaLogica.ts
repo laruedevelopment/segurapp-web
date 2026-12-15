@@ -72,3 +72,10 @@ export function errorRecordatorio(clienteId: number | null, queOfrecer: string, 
   if (!fecha) return 'Escriba la fecha del recordatorio.'
   return null
 }
+
+/** Texto de la tarjeta del Inicio según cuántos hay pendientes y cuántos son para hoy o atrasados. */
+export function detalleEnInicio(pendientes: number, porAtender: number): string {
+  if (pendientes === 0) return 'Ofrecer seguros más adelante'
+  if (porAtender === 0) return pendientes === 1 ? '1 pendiente, ninguno para hoy' : `${pendientes} pendientes, ninguno para hoy`
+  return `${porAtender === 1 ? '1 para hoy o atrasado' : `${porAtender} para hoy o atrasados`} · ${pendientes} en total`
+}
