@@ -9,7 +9,8 @@ import { CLAVE_RUNT, consultarRunt, type VehiculoRunt } from '@/datos/runt'
 import { CLAVE_SOAT } from '@/datos/soat'
 import { causaAmigable } from '@/lib/errores'
 import { useMostrarResultadoRunt } from './resultadoRuntContexto'
-import { TEXTOS_RUNT } from '@/lib/novedades'
+import { RUNT_ACTUAL, TEXTOS_RUNT } from '@/lib/novedades'
+import { avisoReutilizado } from '@/datos/runtActualLogica'
 import { aFecha, fmtFecha } from '@/lib/fechas'
 
 /** Consultar un vehículo en el RUNT (pide confirmación: gasta cupo) y ver su ficha. Solo administrador. */
@@ -19,12 +20,12 @@ export default function BotonRunt({ polizaId, placa, ficha }: { polizaId: number
   const [confirmando, setConfirmando] = useState(false)
   const [abierta, setAbierta] = useState(false)
   const consulta = useMutation({
-    mutationFn: () => consultarRunt(polizaId, placa),
+    mutationFn: () => consultarRunt(polizaId, placa, undefined, RUNT_ACTUAL),
     onSuccess: ({ registro, guardado, recordatorio }) => {
       if (mostrar) mostrar({ placa, registro, guardado, recordatorio })
       else {
         setAbierta(true)
-        if (guardado) toast.info('Ya estaba consultado hace poco: no se gastó cupo.')
+        if (guardado) toast.info(RUNT_ACTUAL ? avisoReutilizado(registro.consultado_en, new Date()) : 'Ya estaba consultado hace poco: no se gastó cupo.')
         else if (registro.encontrado) toast.success('Vehículo consultado en el RUNT.')
         else toast.warning('El RUNT no encontró el vehículo con el documento de este cliente.')
       }

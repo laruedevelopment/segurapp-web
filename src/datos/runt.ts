@@ -77,8 +77,10 @@ export async function consultarRunt(
   placa: string,
   /** Documento de otro propietario, cuando el vehículo no está a nombre del cliente. */
   propietario?: { tipo: string; numero: string },
+  /** Consulta pedida a mano: no se queda con lo guardado salvo que sea de hace pocos minutos. */
+  forzar = false,
 ): Promise<{ registro: VehiculoRunt; guardado: boolean; recordatorio?: Recordatorio | null }> {
-  const { data, error } = await db.functions.invoke('consultar-runt', { body: { polizaId, placa, ...(propietario ? { propietario } : {}) } })
+  const { data, error } = await db.functions.invoke('consultar-runt', { body: { polizaId, placa, ...(propietario ? { propietario } : {}), ...(forzar ? { forzar: true } : {}) } })
   if (error) {
     const ctx = (error as { context?: Response }).context
     let mensaje: string | undefined

@@ -10,6 +10,8 @@ import { mensajeSoat } from '@/datos/mensajeLogica'
 import { avisoRunt } from '@/datos/runtAutomaticoLogica'
 import type { FilaSoat } from '@/datos/soatLogica'
 import { aFecha, fmtFecha } from '@/lib/fechas'
+import { avisoReutilizado } from '@/datos/runtActualLogica'
+import { RUNT_ACTUAL } from '@/lib/novedades'
 import { ContextoResultadoRunt, type ConsultaHecha } from './resultadoRuntContexto'
 
 /**
@@ -41,7 +43,7 @@ export default function ResultadoRunt({
           ancho="lg"
           onCerrar={cerrar}
           titulo={`Resultado del RUNT · ${consulta.placa}`}
-          descripcion={[fila?.vehiculo.nombreCliente, consulta.guardado ? 'Ya estaba consultado hace poco: no se gastó cupo.' : ''].filter(Boolean).join(' · ') || undefined}
+          descripcion={[fila?.vehiculo.nombreCliente, consulta.guardado ? (RUNT_ACTUAL ? avisoReutilizado(consulta.registro.consultado_en, new Date()) : 'Ya estaba consultado hace poco: no se gastó cupo.') : ''].filter(Boolean).join(' · ') || undefined}
           pie={
             <>
               <Boton

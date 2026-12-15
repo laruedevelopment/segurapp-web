@@ -81,3 +81,9 @@ export const ENLACE_PDF: boolean = false
  * entrar). El administrador ya no escribe contraseñas.
  */
 export const CLAVE_PROPIA: boolean = ES_AMBIENTE_PRUEBAS
+
+/**
+ * En revisión: consultar el RUNT a mano consulta de verdad (solo reutiliza lo de hace pocos minutos) y
+ * explica cuándo se reutilizó. Requiere la versión nueva de la función consultar-runt.
+ */
+export const RUNT_ACTUAL: boolean = ES_AMBIENTE_PRUEBAS
