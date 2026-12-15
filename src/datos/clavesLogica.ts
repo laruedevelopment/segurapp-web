@@ -13,6 +13,16 @@ export function errorClaveNueva(actual: string, nueva: string, confirmacion: str
   return null
 }
 
+/** Qué corregir en el formulario de recuperación, o null si está bien. */
+export function errorRecuperar(apodo: string, correo: string, nueva: string, confirmacion: string): string | null {
+  if (!apodo.trim()) return 'Escriba su usuario.'
+  if (!/^\S+@\S+\.\S+$/.test(correo.trim())) return 'Escriba el correo registrado en el sistema.'
+  if (nueva.length < MIN_CLAVE) return `La contraseña nueva debe tener al menos ${MIN_CLAVE} caracteres.`
+  if (nueva.length > MAX_CLAVE) return `La contraseña nueva no puede pasar de ${MAX_CLAVE} caracteres.`
+  if (nueva !== confirmacion) return 'La confirmación no coincide con la contraseña nueva.'
+  return null
+}
+
 export type ResultadoCambioClave = 'ok' | 'incorrecta' | 'bloqueado' | 'corta' | 'igual'
 
 export function mensajeCambioClave(r: ResultadoCambioClave): string {

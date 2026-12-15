@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest'
-import { errorClaveNueva, mensajeCambioClave } from './clavesLogica'
+import { describe, expect, it, test } from 'vitest'
+import { errorClaveNueva, errorRecuperar, mensajeCambioClave } from './clavesLogica'
 
 describe('errorClaveNueva', () => {
   test('acepta una clave nueva válida', () => {
@@ -16,4 +16,14 @@ describe('errorClaveNueva', () => {
 
 test('cada resultado de la base tiene un mensaje', () => {
   for (const r of ['ok', 'incorrecta', 'bloqueado', 'corta', 'igual'] as const) expect(mensajeCambioClave(r).length).toBeGreaterThan(5)
+})
+
+describe('errorRecuperar', () => {
+  it('pide usuario, correo válido y contraseña nueva confirmada', () => {
+    expect(errorRecuperar('', 'a@b.co', '12345678', '12345678')).toMatch(/usuario/)
+    expect(errorRecuperar('ANA', 'sin-arroba', '12345678', '12345678')).toMatch(/correo/)
+    expect(errorRecuperar('ANA', 'a@b.co', '1234', '1234')).toMatch(/al menos 8/)
+    expect(errorRecuperar('ANA', 'a@b.co', '12345678', '87654321')).toMatch(/confirmación/)
+    expect(errorRecuperar('ANA', ' a@b.co ', '12345678', '12345678')).toBeNull()
+  })
 })

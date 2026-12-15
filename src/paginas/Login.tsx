@@ -6,7 +6,9 @@ import { Boton } from '@/components/ui/button'
 import { Campo, Input } from '@/components/ui/campos'
 import { Dialogo } from '@/components/ui/dialogo'
 import { iniciarSesion, useSesion } from '@/lib/sesion'
-import { CLAVE_PROPIA } from '@/lib/novedades'
+import { CLAVE_PROPIA, RECUPERAR_CLAVE } from '@/lib/novedades'
+import { recuperarClave } from '@/datos/claves'
+import { errorRecuperar } from '@/datos/clavesLogica'
 import { ES_PRUEBAS, MODO_DEMO } from '@/lib/supabase'
 
 export default function Login() {
@@ -21,6 +23,41 @@ export default function Login() {
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [olvido, setOlvido] = useState(false)
+  const [correo, setCorreo] = useState('')
+  const [claveNueva, setClaveNueva] = useState('')
+  const [confirmacion, setConfirmacion] = useState('')
+  const [errorOlvido, setErrorOlvido] = useState<string | null>(null)
+  const [recuperando, setRecuperando] = useState(false)
+  const [aviso, setAviso] = useState<string | null>(null)
+
+  const abrirOlvido = () => {
+    setCorreo('')
+    setClaveNueva('')
+    setConfirmacion('')
+    setErrorOlvido(null)
+    setOlvido(true)
+  }
+
+  const recuperar = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const problema = errorRecuperar(apodo, correo, claveNueva, confirmacion)
+    if (problema) {
+      setErrorOlvido(problema)
+      return
+    }
+    setRecuperando(true)
+    setErrorOlvido(null)
+    const mensaje = await recuperarClave(apodo, correo, claveNueva)
+    setRecuperando(false)
+    if (mensaje) {
+      setErrorOlvido(mensaje)
+      return
+    }
+    setOlvido(false)
+    setClave('')
+    setError(null)
+    setAviso('Contraseña cambiada. Ingrese con la nueva.')
+  }
 
   if (sesion) return <Navigate to="/" replace />
 
@@ -54,7 +91,10 @@ export default function Login() {
           )}
         </div>
         <form onSubmit={entrar} className="space-y-4 rounded-2xl border border-line bg-surface p-6 shadow-sm">
-          {mensajeInicial && !error && (
+          {aviso && !error && (
+            <div className="rounded-[10px] bg-green-soft px-3 py-2 text-[13px] text-green-ink">{aviso}</div>
+          )}
+          {mensajeInicial && !error && !aviso && (
             <div className="rounded-[10px] bg-warning-soft px-3 py-2 text-[13px] text-warning-ink">{mensajeInicial}</div>
           )}
           <Campo etiqueta="Usuario">
@@ -84,7 +124,7 @@ export default function Login() {
             {!cargando && <LogIn />}
             Ingresar
           </Boton>
-          <button type="button" className="w-full text-center text-[13px] text-navy hover:underline" onClick={() => setOlvido(true)}>
+          <button type="button" className="w-full text-center text-[13px] text-navy hover:underline" onClick={abrirOlvido}>
             ¿Olvidó su contraseña?
           </button>
         </form>
@@ -94,9 +134,40 @@ export default function Login() {
         onCerrar={() => setOlvido(false)}
         titulo="¿Olvidó su contraseña?"
         ancho="sm"
-        pie={<Boton onClick={() => setOlvido(false)}>Entendido</Boton>}
+        pie={
+          RECUPERAR_CLAVE ? (
+            <>
+              <Boton variante="secundario" onClick={() => setOlvido(false)}>Cancelar</Boton>
+              <Boton type="submit" form="form-recuperar" cargando={recuperando}>Cambiar contraseña</Boton>
+            </>
+          ) : (
+            <Boton onClick={() => setOlvido(false)}>Entendido</Boton>
+          )
+        }
       >
-        {CLAVE_PROPIA ? (
+        {RECUPERAR_CLAVE ? (
+          <form id="form-recuperar" onSubmit={recuperar} className="space-y-3">
+            <p className="text-ink-soft">
+              Escriba su usuario y el correo que tiene registrado en el sistema. Si coinciden, elija una contraseña nueva.
+            </p>
+            <Campo etiqueta="Usuario">
+              <Input autoComplete="username" value={apodo} onChange={(e) => setApodo(e.target.value)} />
+            </Campo>
+            <Campo etiqueta="Correo registrado">
+              <Input type="email" autoComplete="email" value={correo} onChange={(e) => setCorreo(e.target.value)} />
+            </Campo>
+            <Campo etiqueta="Contraseña nueva">
+              <Input type="password" autoComplete="new-password" value={claveNueva} onChange={(e) => setClaveNueva(e.target.value)} />
+            </Campo>
+            <Campo etiqueta="Repita la contraseña nueva">
+              <Input type="password" autoComplete="new-password" value={confirmacion} onChange={(e) => setConfirmacion(e.target.value)} />
+            </Campo>
+            {errorOlvido && <div className="rounded-[10px] bg-danger-soft px-3 py-2 text-[13px] text-danger">{errorOlvido}</div>}
+            <p className="text-[12px] text-ink-soft">
+              Si su usuario no tiene correo registrado, un administrador debe agregarlo en Catálogos → Usuarios.
+            </p>
+          </form>
+        ) : CLAVE_PROPIA ? (
           <p className="text-ink-soft">
             Pídale a un administrador una contraseña temporal (en Catálogos → Usuarios). Con ella ingresa y el sistema le pide elegir una propia:
             el administrador nunca llega a conocer la suya.

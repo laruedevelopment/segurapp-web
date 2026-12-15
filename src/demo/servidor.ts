@@ -241,6 +241,13 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
   // Funciones de borde (login e IA)
   let m = /\/functions\/v1\/([\w-]+)/.exec(url.pathname)
   if (m) {
+    if (m[1] === 'login' && cuerpo?.accion === 'recuperar') {
+      const u = T.usuarios.find((x) => String(x.apodo_usuario).toUpperCase() === String(cuerpo.apodo ?? '').trim().toUpperCase())
+      if (!u || String(u.correo_usuario ?? '').toLowerCase() !== String(cuerpo.correo ?? '').trim().toLowerCase()) {
+        return json({ error: 'El usuario y el correo no coinciden con los registrados.' }, 401)
+      }
+      return json({ ok: true })
+    }
     if (m[1] === 'login') {
       const u = T.usuarios.find((x) => String(x.apodo_usuario).toUpperCase() === String(cuerpo?.apodo ?? '').trim().toUpperCase())
       if (!u) return json({ error: 'Usuario o contraseña incorrectos.' }, 401)
