@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import { formatearMientrasEscribe, formatearNumCO, parseNumCO } from '@/lib/numeros'
 import { cn } from '@/lib/utils'
 
@@ -11,6 +12,28 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   ref,
 ) {
   return <input ref={ref} className={cn(claseCampo, className)} {...rest} />
+})
+
+/** Campo de contraseña con el ojo para verla u ocultarla. */
+export const InputClave = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>>(function InputClave(
+  { className, ...rest },
+  ref,
+) {
+  const [ver, setVer] = useState(false)
+  return (
+    <div className="relative">
+      <input ref={ref} type={ver ? 'text' : 'password'} className={cn(claseCampo, 'pr-10', className)} {...rest} />
+      <button
+        type="button"
+        tabIndex={-1}
+        className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-ink-soft hover:text-ink"
+        onClick={() => setVer((v) => !v)}
+        aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+      >
+        {ver ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </button>
+    </div>
+  )
 })
 
 export const AreaTexto = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(

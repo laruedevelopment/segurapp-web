@@ -1,9 +1,9 @@
 import { useEmpresa } from '@/lib/empresa'
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-import { Eye, EyeOff, LogIn } from 'lucide-react'
+import { LogIn } from 'lucide-react'
 import { Boton } from '@/components/ui/button'
-import { Campo, Input } from '@/components/ui/campos'
+import { Campo, Input, InputClave } from '@/components/ui/campos'
 import { Dialogo } from '@/components/ui/dialogo'
 import { iniciarSesion, useSesion } from '@/lib/sesion'
 import { CLAVE_PROPIA, RECUPERAR_CLAVE } from '@/lib/novedades'
@@ -19,7 +19,6 @@ export default function Login() {
   const mensajeInicial = (location.state as { mensaje?: string } | null)?.mensaje
   const [apodo, setApodo] = useState('')
   const [clave, setClave] = useState('')
-  const [verClave, setVerClave] = useState(false)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [olvido, setOlvido] = useState(false)
@@ -101,23 +100,7 @@ export default function Login() {
             <Input autoFocus autoComplete="username" value={apodo} onChange={(e) => setApodo(e.target.value)} />
           </Campo>
           <Campo etiqueta="Contraseña">
-            <div className="relative">
-              <Input
-                type={verClave ? 'text' : 'password'}
-                autoComplete="current-password"
-                className="pr-10"
-                value={clave}
-                onChange={(e) => setClave(e.target.value)}
-              />
-              <button
-                type="button"
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-ink-soft hover:text-ink"
-                onClick={() => setVerClave((v) => !v)}
-                aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              >
-                {verClave ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
-            </div>
+            <InputClave autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} />
           </Campo>
           {error && <div className="rounded-[10px] bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</div>}
           <Boton type="submit" className="w-full" cargando={cargando}>
@@ -157,10 +140,10 @@ export default function Login() {
               <Input type="email" autoComplete="email" value={correo} onChange={(e) => setCorreo(e.target.value)} />
             </Campo>
             <Campo etiqueta="Contraseña nueva">
-              <Input type="password" autoComplete="new-password" value={claveNueva} onChange={(e) => setClaveNueva(e.target.value)} />
+              <InputClave autoComplete="new-password" value={claveNueva} onChange={(e) => setClaveNueva(e.target.value)} />
             </Campo>
             <Campo etiqueta="Repita la contraseña nueva">
-              <Input type="password" autoComplete="new-password" value={confirmacion} onChange={(e) => setConfirmacion(e.target.value)} />
+              <InputClave autoComplete="new-password" value={confirmacion} onChange={(e) => setConfirmacion(e.target.value)} />
             </Campo>
             {errorOlvido && <div className="rounded-[10px] bg-danger-soft px-3 py-2 text-[13px] text-danger">{errorOlvido}</div>}
             <p className="text-[12px] text-ink-soft">

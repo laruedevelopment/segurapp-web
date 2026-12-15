@@ -6,7 +6,7 @@ import { Boton } from '@/components/ui/button'
 import { useConfirmar } from '@/components/ui/dialogo'
 import { asignarClaveTemporal } from '@/datos/claves'
 import { CLAVE_PROPIA } from '@/lib/novedades'
-import { Campo, Casilla, Input, SelectorSimple } from '@/components/ui/campos'
+import { Campo, Casilla, Input, InputClave, SelectorSimple } from '@/components/ui/campos'
 import type { Columna } from '@/components/ui/tabla'
 import { existeApodoUsuario, guardarUsuario, useCatalogo, useRefrescarCatalogo } from '@/datos/catalogos'
 import { fmtNum } from '@/lib/numeros'
@@ -267,7 +267,7 @@ function FormularioUsuario({
             error={errores.clave}
             ayuda={usuario ? `Déjela vacía para no cambiarla. Mínimo ${MIN_CLAVE} caracteres.` : `Mínimo ${MIN_CLAVE} caracteres.`}
           >
-            <Input type="password" autoComplete="new-password" value={clave} onChange={(e) => setClave(e.target.value)} />
+            <InputClave autoComplete="new-password" value={clave} onChange={(e) => setClave(e.target.value)} />
           </Campo>
         )}
         <Campo etiqueta="Rol" obligatorio error={errores.rol}>
