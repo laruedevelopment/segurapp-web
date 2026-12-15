@@ -7,7 +7,9 @@
 
 import { CargaEstimada } from '@/components/ui/progreso'
 import { aFecha, fmtFecha } from '@/lib/fechas'
-import { NOVEDADES, RUNT_AL_GUARDAR, SECCIONES_POLIZA, SOAT_RTM } from '@/lib/novedades'
+import { NOVEDADES, RECORDAR_DESDE_POLIZA, RUNT_AL_GUARDAR, SECCIONES_POLIZA, SOAT_RTM } from '@/lib/novedades'
+import DialogoRecordatorio from '@/paginas/recordatorios/DialogoRecordatorio'
+import { fechaSugeridaDesdePoliza } from '@/datos/recordatoriosOfertaLogica'
 import { buscarSoatDelCiclo } from '@/datos/soatExistente'
 import { consultarRuntAlGuardar } from '@/datos/runtAutomatico'
 import HistorialPoliza from './HistorialPoliza'
@@ -20,6 +22,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import {
+  BellPlus,
   Building2,
   FilePen,
   FileText,
@@ -202,6 +205,7 @@ function FormularioPoliza({ polizaId, pendienteId, soatDe, soatFin, soatPlaca }:
   const [guardandoBorrador, setGuardandoBorrador] = useState(false)
   const [eliminando, setEliminando] = useState(false)
   const [paraEliminar, setParaEliminar] = useState<PolizaLista | null>(null)
+  const [recordando, setRecordando] = useState(false)
   const [importando, setImportando] = useState(false)
   const [nroRepetido, setNroRepetido] = useState<{ norm: string; asegId: number } | null>(null)
   const [dlgCliente, setDlgCliente] = useState<Pick<PropsDialogoCliente, 'clienteId' | 'inicial'> | null>(null)
@@ -847,6 +851,25 @@ function FormularioPoliza({ polizaId, pendienteId, soatDe, soatFin, soatPlaca }:
                     Ver pagos
                   </Boton>
                 </Link>
+                {RECORDAR_DESDE_POLIZA && f.cliente && (
+                  <Boton variante="secundario" tamano="sm" title="Recordar ofrecerle un seguro a este cliente más adelante" onClick={() => setRecordando(true)}>
+                    <BellPlus />
+                    Recordar
+                  </Boton>
+                )}
+                {recordando && f.cliente && (
+                  <DialogoRecordatorio
+                    recordatorio={null}
+                    propuesta={{
+                      cliente: f.cliente,
+                      polizaId,
+                      queOfrecer: `Renovar u ofrecer: póliza ${f.nro.trim() || polizaId}`.slice(0, 120),
+                      fecha: fechaSugeridaDesdePoliza(f.fFin, new Date()),
+                      nota: f.fFin ? `La póliza vence el ${fmtFecha(f.fFin)}.` : '',
+                    }}
+                    onCerrar={() => setRecordando(false)}
+                  />
+                )}
                 <Boton variante="fantasma" tamano="sm" className="text-danger hover:text-danger" cargando={eliminando} disabled={ocupado} onClick={eliminar}>
                   {!eliminando && <Trash2 />}
                   Eliminar

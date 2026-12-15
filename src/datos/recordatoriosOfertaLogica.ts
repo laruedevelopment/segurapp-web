@@ -79,3 +79,14 @@ export function detalleEnInicio(pendientes: number, porAtender: number): string 
   if (porAtender === 0) return pendientes === 1 ? '1 pendiente, ninguno para hoy' : `${pendientes} pendientes, ninguno para hoy`
   return `${porAtender === 1 ? '1 para hoy o atrasado' : `${porAtender} para hoy o atrasados`} · ${pendientes} en total`
 }
+
+/**
+ * Fecha propuesta al crear un recordatorio desde una póliza: 30 días antes de que venza, para tener tiempo
+ * de ofrecer; si eso ya pasó (o no hay fecha de fin), mañana.
+ */
+export function fechaSugeridaDesdePoliza(fFin: Date | null, hoyD: Date): Date {
+  const manana = new Date(hoyD.getFullYear(), hoyD.getMonth(), hoyD.getDate() + 1)
+  if (!fFin) return manana
+  const antes = new Date(fFin.getFullYear(), fFin.getMonth(), fFin.getDate() - 30)
+  return antes.getTime() > manana.getTime() ? antes : manana
+}

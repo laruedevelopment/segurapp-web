@@ -1,26 +1,20 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { BellPlus, Check, Pencil, Phone, RotateCcw, Search, Undo2, X } from 'lucide-react'
 import { Contenido, EncabezadoPagina } from '@/components/layout/AppShell'
 import { Cargando, Etiqueta, MensajeError, Tarjeta, Vacio } from '@/components/ui/basicos'
-import { Buscador } from '@/components/ui/buscador'
+import { Input } from '@/components/ui/campos'
 import { Boton } from '@/components/ui/button'
-import { AreaTexto, Campo, Input } from '@/components/ui/campos'
-import { Dialogo } from '@/components/ui/dialogo'
-import { InputFecha } from '@/components/ui/fecha'
-import { buscarClientes } from '@/datos/catalogos'
 import {
   CLAVE_RECORDATORIOS,
   cambiarEstadoRecordatorioOferta,
-  crearRecordatorioOferta,
-  editarRecordatorioOferta,
   useRecordatoriosOferta,
 } from '@/datos/recordatoriosOferta'
 import {
   NOMBRE_ESTADO_RECORDATORIO,
   conteoPorEstado,
-  errorRecordatorio,
   filtrarRecordatorios,
   ordenarRecordatorios,
   situacion,
@@ -29,9 +23,9 @@ import {
   type RecordatorioOferta,
 } from '@/datos/recordatoriosOfertaLogica'
 import { Chip } from '@/components/ui/basicos'
-import { aFecha, aISO, fmtFecha, hoy, sumarAnios } from '@/lib/fechas'
+import { aFecha, aISO, fmtFecha, hoy } from '@/lib/fechas'
+import DialogoRecordatorio from './DialogoRecordatorio'
 import { mensajeAmigable } from '@/lib/errores'
-import type { Cliente } from '@/lib/tipos'
 
 export default function Recordatorios() {
   const qc = useQueryClient()
@@ -119,6 +113,11 @@ export default function Recordatorios() {
                     <div className="min-w-0 flex-1 basis-64">
                       <div className="font-semibold">{r.nombre_cliente ?? `Cliente ${r.cliente_id}`}</div>
                       <div className="text-ink">Ofrecer: {r.que_ofrecer}</div>
+                      {r.poliza_id && (
+                        <Link to={`/polizas/${r.poliza_id}`} className="text-[13px] text-navy hover:underline">
+                          Viene de la póliza {r.poliza_id}
+                        </Link>
+                      )}
                       {r.nota && <div className="mt-0.5 text-[13px] whitespace-pre-line text-ink-soft">{r.nota}</div>}
                       {r.tel_cliente && (
                         <a href={`tel:${r.tel_cliente}`} className="mt-1 inline-flex items-center gap-1 text-[13px] text-navy hover:underline">
@@ -157,103 +156,7 @@ export default function Recordatorios() {
           </ul>
         )}
       </Contenido>
-      {editando && (
-        <DialogoRecordatorio
-          recordatorio={editando === 'nuevo' ? null : editando}
-          onCerrar={() => setEditando(null)}
-          onGuardado={async () => {
-            setEditando(null)
-            await refrescar()
-          }}
-        />
-      )}
+      {editando && <DialogoRecordatorio recordatorio={editando === 'nuevo' ? null : editando} onCerrar={() => setEditando(null)} />}
     </>
-  )
-}
-
-function DialogoRecordatorio({
-  recordatorio,
-  onCerrar,
-  onGuardado,
-}: {
-  recordatorio: RecordatorioOferta | null
-  onCerrar: () => void
-  onGuardado: () => void | Promise<void>
-}) {
-  const [cliente, setCliente] = useState<Pick<Cliente, 'id' | 'nombre_cliente' | 'doc_cliente'> | null>(
-    recordatorio ? { id: recordatorio.cliente_id, nombre_cliente: recordatorio.nombre_cliente ?? `Cliente ${recordatorio.cliente_id}`, doc_cliente: null } : null,
-  )
-  const [que, setQue] = useState(recordatorio?.que_ofrecer ?? '')
-  // Sin fecha escrita se propone dentro de un año: el caso típico es un seguro regalado por un año.
-  const [fecha, setFecha] = useState<Date | null>(recordatorio ? aFecha(recordatorio.fecha) : sumarAnios(hoy(), 1))
-  const [nota, setNota] = useState(recordatorio?.nota ?? '')
-  const [guardando, setGuardando] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const guardar = async () => {
-    const problema = errorRecordatorio(cliente?.id ?? null, que, fecha)
-    if (problema) {
-      setError(problema)
-      return
-    }
-    setGuardando(true)
-    setError(null)
-    try {
-      if (recordatorio) await editarRecordatorioOferta(recordatorio.id, { queOfrecer: que.trim(), fecha: fecha!, nota: nota.trim() })
-      else await crearRecordatorioOferta({ clienteId: cliente!.id, queOfrecer: que.trim(), fecha: fecha!, nota: nota.trim() })
-      toast.success(recordatorio ? 'Recordatorio actualizado.' : 'Recordatorio creado.')
-      await onGuardado()
-    } catch (e) {
-      setError(mensajeAmigable(e, 'guardar el recordatorio'))
-    } finally {
-      setGuardando(false)
-    }
-  }
-
-  return (
-    <Dialogo
-      abierto
-      onCerrar={onCerrar}
-      titulo={recordatorio ? 'Editar recordatorio' : 'Nuevo recordatorio'}
-      pie={
-        <>
-          <Boton variante="secundario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
-          <Boton cargando={guardando} onClick={guardar}>
-            Guardar
-          </Boton>
-        </>
-      }
-    >
-      <div className="space-y-3">
-        <Campo etiqueta="Cliente" obligatorio>
-          {recordatorio ? (
-            <div className="rounded-[10px] bg-muted px-3 py-2">{cliente?.nombre_cliente}</div>
-          ) : (
-            <Buscador<Pick<Cliente, 'id' | 'nombre_cliente' | 'doc_cliente'>>
-              valor={cliente}
-              onCambio={setCliente}
-              buscar={(q) => buscarClientes(q, 30)}
-              etiqueta={(c) => c.nombre_cliente}
-              detalle={(c) => c.doc_cliente ?? ''}
-              clave={(c) => c.id}
-              placeholder="Nombre, documento o teléfono…"
-              permitirVacio={false}
-            />
-          )}
-        </Campo>
-        <Campo etiqueta="Qué se le va a ofrecer" obligatorio ayuda="Por ejemplo: renovar el todo riesgo, seguro de hogar, SOAT de la moto.">
-          <Input maxLength={120} value={que} onChange={(e) => setQue(e.target.value)} />
-        </Campo>
-        <Campo etiqueta="Fecha del recordatorio" obligatorio>
-          <InputFecha valor={fecha} onCambio={setFecha} />
-        </Campo>
-        <Campo etiqueta="Nota">
-          <AreaTexto rows={3} maxLength={1000} value={nota} onChange={(e) => setNota(e.target.value)} />
-        </Campo>
-        {error && <div className="rounded-[10px] bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</div>}
-      </div>
-    </Dialogo>
   )
 }

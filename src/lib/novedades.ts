@@ -1,3 +1,5 @@
+import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
+
 /**
  * Cambios de diciembre 2026: menú unificado en el Tablero, búsquedas que se conservan,
  * recordatorios de SOAT sin repetir, Excel e impresión de vencimientos y consulta del RUNT.
@@ -109,3 +111,6 @@ export const OCULTAR_RECORDATORIOS_VIEJOS: boolean = true
  * pólizas). Requiere la migración 20261215150000_recordatorios_oferta.sql.
  */
 export const RECORDATORIOS_OFERTA: boolean = true
+
+/** En revisión: botón «Recordar» en la póliza para crear un recordatorio de oferta con el cliente y la fecha ya puestos. */
+export const RECORDAR_DESDE_POLIZA: boolean = ES_AMBIENTE_PRUEBAS

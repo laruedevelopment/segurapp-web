@@ -4,6 +4,7 @@ import {
   detalleEnInicio,
   diasPara,
   errorRecordatorio,
+  fechaSugeridaDesdePoliza,
   filtrarRecordatorios,
   ordenarRecordatorios,
   situacion,
@@ -71,5 +72,17 @@ describe('detalleEnInicio', () => {
     expect(detalleEnInicio(5, 0)).toBe('5 pendientes, ninguno para hoy')
     expect(detalleEnInicio(5, 1)).toBe('1 para hoy o atrasado · 5 en total')
     expect(detalleEnInicio(5, 3)).toBe('3 para hoy o atrasados · 5 en total')
+  })
+})
+
+describe('fechaSugeridaDesdePoliza', () => {
+  const hoyD = new Date(2026, 11, 15)
+  it('propone 30 días antes de que venza', () => {
+    expect(fechaSugeridaDesdePoliza(new Date(2027, 2, 1), hoyD)).toEqual(new Date(2027, 0, 30))
+  })
+  it('si ya falta menos de 30 días, o ya venció, o no hay fecha, propone mañana', () => {
+    expect(fechaSugeridaDesdePoliza(new Date(2026, 11, 30), hoyD)).toEqual(new Date(2026, 11, 16))
+    expect(fechaSugeridaDesdePoliza(new Date(2025, 0, 1), hoyD)).toEqual(new Date(2026, 11, 16))
+    expect(fechaSugeridaDesdePoliza(null, hoyD)).toEqual(new Date(2026, 11, 16))
   })
 })
