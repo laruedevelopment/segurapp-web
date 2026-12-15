@@ -1,5 +1,3 @@
-import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
-
 /**
  * Cambios de diciembre 2026: menú unificado en el Tablero, búsquedas que se conservan,
  * recordatorios de SOAT sin repetir, Excel e impresión de vencimientos y consulta del RUNT.
@@ -83,10 +81,10 @@ export const ENLACE_PDF: boolean = false
 export const CLAVE_PROPIA: boolean = true
 
 /**
- * En revisión: consultar el RUNT a mano consulta de verdad (solo reutiliza lo de hace pocos minutos) y
+ * Publicado: consultar el RUNT a mano consulta de verdad (solo reutiliza lo de hace pocos minutos) y
  * explica cuándo se reutilizó. Requiere la versión nueva de la función consultar-runt.
  */
-export const RUNT_ACTUAL: boolean = ES_AMBIENTE_PRUEBAS
+export const RUNT_ACTUAL: boolean = true
 
 /**
  * Publicado: «¿Olvidó su contraseña?» deja elegir una nueva escribiendo el usuario y el correo
