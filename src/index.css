@@ -58,3 +58,9 @@
     }
   }
 }
+
+/* Edge pone su propio ojo en los campos de contraseña; ya tenemos el nuestro. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}

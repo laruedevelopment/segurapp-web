@@ -65,10 +65,10 @@ export const RTM_EDITABLE: boolean = true
 export const BUSQUEDA_RAPIDA: boolean = true
 
 /**
- * En revisión: se dice "línea de asistencia" (no "de emergencia"), los números salen en la tabla de
+ * Publicado: se dice "línea de asistencia" (no "de emergencia"), los números salen en la tabla de
  * aseguradoras y el SOAT arranca sin marcar en Vencimientos.
  */
-export const ASISTENCIA: boolean = ES_AMBIENTE_PRUEBAS
+export const ASISTENCIA: boolean = true
 
 /** Publicado: módulo SARLAFT y permisos por rol. */
 export const SARLAFT: boolean = true
