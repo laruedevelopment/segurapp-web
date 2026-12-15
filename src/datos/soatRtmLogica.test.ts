@@ -42,6 +42,12 @@ describe('recordatorios', () => {
     expect(esRecordatorioVacio({ ...base, nro_poliza: '111' })).toBe(false)
     expect(esRecordatorioVacio({ ...base, nombre_ramo: 'HOGAR', nombre_prod: 'HOGAR' })).toBe(false)
   })
+  it('un producto REC sin número ni prima también es recordatorio vacío; con número no', () => {
+    const fa = { nombre_ramo: 'LIVIANOS', nombre_prod: 'REC FULL AMPARO', nro_poliza: null, prima_poliza: null }
+    expect(esRecordatorioVacio(fa)).toBe(true)
+    expect(esRecordatorioVacio({ ...fa, nro_poliza: '555', prima_poliza: 1000 })).toBe(false)
+    expect(esRecordatorioVacio({ ...fa, nombre_prod: 'RECARGO' })).toBe(false)
+  })
   it('avisa si ya hay uno del mismo ciclo, no en la renovación siguiente', () => {
     const hay = [{ id: 9, bien_asegurado: 'HHQ 184', nombre_cliente: 'N', ffin_poliza: '2026-11-23' }]
     expect(soatDelMismoCiclo(hay, ['HHQ184'], '2026-11-23', '2026-12-02')?.id).toBe(9)

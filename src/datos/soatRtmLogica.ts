@@ -1,5 +1,6 @@
 import { placasDeSoat } from './soatLogica'
 import { textoDias } from './vencimientosLogica'
+import { REC_VACIOS } from '@/lib/novedades'
 
 // SOAT y revisión técnico-mecánica (RTM) de un vehículo: cuál vence primero, y recordatorios de SOAT.
 
@@ -28,7 +29,8 @@ export const esRegistroSoat = (ramo: string | null | undefined, producto: string
 
 /** Recordatorio sin número ni prima: no es una venta, no debe contar en las cifras. */
 export function esRecordatorioVacio(p: { nombre_ramo: string | null; nombre_prod: string | null; nro_poliza: string | null; prima_poliza: number | null }): boolean {
-  return /SOAT|RECORDATORIO/i.test(`${p.nombre_ramo ?? ''} ${p.nombre_prod ?? ''}`) && !p.nro_poliza?.trim() && !Number(p.prima_poliza ?? 0)
+  const marcado = /SOAT|RECORDATORIO/i.test(`${p.nombre_ramo ?? ''} ${p.nombre_prod ?? ''}`) || (REC_VACIOS && /^\s*REC\b/i.test(p.nombre_prod ?? ''))
+  return marcado && !p.nro_poliza?.trim() && !Number(p.prima_poliza ?? 0)
 }
 
 export interface SoatRegistrado {

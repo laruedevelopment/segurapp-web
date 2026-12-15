@@ -1,3 +1,5 @@
+import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
+
 /**
  * Cambios de diciembre 2026: menú unificado en el Tablero, búsquedas que se conservan,
  * recordatorios de SOAT sin repetir, Excel e impresión de vencimientos y consulta del RUNT.
@@ -91,3 +93,9 @@ export const RUNT_ACTUAL: boolean = true
  * registrado, sin administrador. Requiere la función recuperar_clave y la versión nueva de login.
  */
 export const RECUPERAR_CLAVE: boolean = true
+
+/**
+ * En revisión: un producto «REC …» (por ejemplo REC FULL AMPARO) sin número ni prima también es un
+ * recordatorio vacío y no cuenta en el Tablero.
+ */
+export const REC_VACIOS: boolean = ES_AMBIENTE_PRUEBAS
