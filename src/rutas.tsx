@@ -20,6 +20,7 @@ import { rutasMensajes } from '@/paginas/mensajes/rutas'
 import { rutasClientes } from '@/paginas/clientes/rutas'
 import { rutasSarlaft } from '@/paginas/sarlaft/rutas'
 import { rutasPermisos } from '@/paginas/permisos/rutas'
+import { rutasRecordatorios } from '@/paginas/recordatorios/rutas'
 
 function NoEncontrada() {
   return (
@@ -52,6 +53,7 @@ export const router = createBrowserRouter(
             ...rutasConsumo,
             ...rutasFacturas,
             ...rutasOportunidades,
+            ...rutasRecordatorios,
             ...rutasDashboard,
             ...rutasTablero,
             ...rutasEmpresa,

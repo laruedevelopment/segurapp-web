@@ -1,3 +1,5 @@
+import { ES_AMBIENTE_PRUEBAS } from '@/lib/ambiente'
+
 /**
  * Cambios de diciembre 2026: menú unificado en el Tablero, búsquedas que se conservan,
  * recordatorios de SOAT sin repetir, Excel e impresión de vencimientos y consulta del RUNT.
@@ -103,3 +105,9 @@ export const REC_VACIOS: boolean = true
  * REC RTM viejos); una casilla permite verlos. No se borra ni se cambia nada.
  */
 export const OCULTAR_RECORDATORIOS_VIEJOS: boolean = true
+
+/**
+ * En revisión: pantalla de Recordatorios para ofrecerle seguros a los clientes más adelante (aparte de las
+ * pólizas). Requiere la migración 20261215150000_recordatorios_oferta.sql.
+ */
+export const RECORDATORIOS_OFERTA: boolean = ES_AMBIENTE_PRUEBAS

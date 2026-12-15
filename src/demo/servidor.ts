@@ -119,6 +119,19 @@ const RPC: Record<string, (a: Record<string, unknown>) => unknown> = {
   nivel_modulo: () => 'E',
   cambiar_mi_clave: () => 'ok',
   asignar_clave_temporal: () => 'Tmp7kQ2mXp9',
+  recordatorio_oferta_crear: (a) => {
+    const id = siguienteId++
+    ;(T.recordatorios_oferta ??= []).push({ id, cliente_id: a.p_cliente_id, poliza_id: a.p_poliza_id ?? null, que_ofrecer: a.p_que_ofrecer, fecha: a.p_fecha, nota: a.p_nota ?? null, estado: 'P', fcreado: ahora() })
+    return id
+  },
+  recordatorio_oferta_editar: (a) => {
+    const r = (T.recordatorios_oferta ?? []).find((x) => x.id === a.p_id)
+    if (r) Object.assign(r, { que_ofrecer: a.p_que_ofrecer, fecha: a.p_fecha, nota: a.p_nota ?? null })
+  },
+  recordatorio_oferta_estado: (a) => {
+    const r = (T.recordatorios_oferta ?? []).find((x) => x.id === a.p_id)
+    if (r) r.estado = a.p_estado
+  },
   sarlaft_anular: (a) => {
     const f = (T.sarlaft ?? []).find((x) => x.id === a.p_id)
     if (f) f.anulado = true

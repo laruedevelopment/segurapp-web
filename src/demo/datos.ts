@@ -262,6 +262,10 @@ export function crearTablas(hoy: Date): Tablas {
       { clave: 'iva_pct', valor: 19 }, { clave: 'retefuente_pct', valor: 11 }, { clave: 'ica_pct', valor: 9.66 },
     ],
     metas_comerciales: metas, seguimientos_renovacion, seguimientos_renovacion_hist: [], casos_revision, config_empresa,
-    vehiculos_runt: [{ placa: 'ABC123', encontrado: true, consultado_en: new Date().toISOString(), soat_vence: f(200), soat_aseguradora: 'SEGUROS GENERALES SURAMERICANA S.A.', soat_numero: '88001234', rtm_vence: null, datos: {} }], runt_consultas: [], runt_gestion: [], plantillas_mensaje: [], sarlaft: [], permisos_modulo: [], polizas_pendientes: [], ia_aprendizaje_producto: [], ia_aprendizaje_rol_cliente: [], ia_aprendizaje_intermediario_reporte: [], oportunidades_secop: [],
+    vehiculos_runt: [{ placa: 'ABC123', encontrado: true, consultado_en: new Date().toISOString(), soat_vence: f(200), soat_aseguradora: 'SEGUROS GENERALES SURAMERICANA S.A.', soat_numero: '88001234', rtm_vence: null, datos: {} }], runt_consultas: [], runt_gestion: [], plantillas_mensaje: [], sarlaft: [], permisos_modulo: [], recordatorios_oferta: [
+      { id: 1, cliente_id: 1, poliza_id: null, que_ofrecer: 'Renovar el todo riesgo regalado', fecha: f(-3), nota: 'Prefiere que le llamen en la tarde.', estado: 'P', fcreado: ts(-360) },
+      { id: 2, cliente_id: 2, poliza_id: null, que_ofrecer: 'Seguro de hogar', fecha: f(40), nota: null, estado: 'P', fcreado: ts(-20) },
+      { id: 3, cliente_id: 3, poliza_id: null, que_ofrecer: 'SOAT de la moto', fecha: f(-40), nota: null, estado: 'H', fcreado: ts(-90) },
+    ], polizas_pendientes: [], ia_aprendizaje_producto: [], ia_aprendizaje_rol_cliente: [], ia_aprendizaje_intermediario_reporte: [], oportunidades_secop: [],
   }
 }

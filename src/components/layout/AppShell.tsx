@@ -4,13 +4,13 @@ import { useEmpresa } from '@/lib/empresa'
 import { useState, type ReactNode } from 'react'
 import { Outlet, useNavigate } from 'react-router'
 import { Dialog } from 'radix-ui'
-import { AlarmClock, AlertTriangle, BarChart3, Building2, CarFront, ClipboardCheck, FilePlus2, FileSpreadsheet, FolderOpen, Home, Gauge, LayoutDashboard, LogOut, Menu, MessageSquareText, KeyRound, ShieldCheck, PanelLeftClose, PanelLeftOpen, ReceiptText, Trash2, WalletCards, X } from 'lucide-react'
+import { AlarmClock, AlertTriangle, BarChart3, BellRing, Building2, CarFront, ClipboardCheck, FilePlus2, FileSpreadsheet, FolderOpen, Home, Gauge, LayoutDashboard, LogOut, Menu, MessageSquareText, KeyRound, ShieldCheck, PanelLeftClose, PanelLeftOpen, ReceiptText, Trash2, WalletCards, X } from 'lucide-react'
 import { useCasosPendientes } from '@/datos/casos'
 import { useConteoComisionesSospechosas } from '@/datos/comisionesRevision'
 import { useConteoEliminaciones } from '@/datos/eliminacion'
 import { cerrarSesion, esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import { ES_PRUEBAS, MODO_DEMO } from '@/lib/supabase'
-import { CLAVE_PROPIA, EN_REVISION, MENU_Y_GUIA, NOVEDADES, SARLAFT, SOAT_RTM } from '@/lib/novedades'
+import { CLAVE_PROPIA, EN_REVISION, MENU_Y_GUIA, NOVEDADES, RECORDATORIOS_OFERTA, SARLAFT, SOAT_RTM } from '@/lib/novedades'
 import { DialogoCambiarClave } from '@/components/DialogosClave'
 import { useNivel } from '@/datos/permisos'
 import { cn } from '@/lib/utils'
@@ -59,6 +59,7 @@ export function AppShell() {
     { a: '/polizas', texto: 'Pólizas', icono: <ReceiptText />, excluir: ['/polizas/eliminaciones', ...(NOVEDADES ? ['/polizas/nueva', '/polizas/vencimientos', '/polizas/soat', '/polizas/comisiones-revisar'] : [])] },
     { a: '/polizas/vencimientos', texto: 'Vencimientos', icono: <AlarmClock />, visible: NOVEDADES },
     { a: '/polizas/soat', texto: SOAT_RTM ? 'SOAT/RTM' : 'SOAT', icono: <CarFront />, visible: NOVEDADES },
+    { a: '/recordatorios', texto: 'Recordatorios', icono: <BellRing />, visible: RECORDATORIOS_OFERTA },
     { a: '/sarlaft', texto: 'SARLAFT', icono: <ShieldCheck />, visible: nivelSarlaft === 'V' || nivelSarlaft === 'E' },
     { a: '/catalogos', texto: 'Catálogos', icono: <FolderOpen /> },
     // Con las novedades, el administrador tiene un solo tablero; los demás roles siguen con Reportes.
