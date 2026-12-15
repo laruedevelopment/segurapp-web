@@ -89,7 +89,7 @@ export const CLAVE_PROPIA: boolean = true
 export const RUNT_ACTUAL: boolean = ES_AMBIENTE_PRUEBAS
 
 /**
- * En revisión: «¿Olvidó su contraseña?» deja elegir una nueva escribiendo el usuario y el correo
+ * Publicado: «¿Olvidó su contraseña?» deja elegir una nueva escribiendo el usuario y el correo
  * registrado, sin administrador. Requiere la función recuperar_clave y la versión nueva de login.
  */
-export const RECUPERAR_CLAVE: boolean = ES_AMBIENTE_PRUEBAS
+export const RECUPERAR_CLAVE: boolean = true
