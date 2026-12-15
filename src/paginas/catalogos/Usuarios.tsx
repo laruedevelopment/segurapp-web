@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Chip, Etiqueta } from '@/components/ui/basicos'
+import { DialogoClaveTemporal } from '@/components/DialogosClave'
+import { Aviso, Chip, Etiqueta } from '@/components/ui/basicos'
+import { Boton } from '@/components/ui/button'
+import { useConfirmar } from '@/components/ui/dialogo'
+import { asignarClaveTemporal } from '@/datos/claves'
+import { CLAVE_PROPIA } from '@/lib/novedades'
 import { Campo, Casilla, Input, SelectorSimple } from '@/components/ui/campos'
 import type { Columna } from '@/components/ui/tabla'
 import { existeApodoUsuario, guardarUsuario, useCatalogo, useRefrescarCatalogo } from '@/datos/catalogos'
@@ -142,6 +147,21 @@ function FormularioUsuario({
   const [rol, setRol] = useState<string>((usuario?.rol ?? 'D').toUpperCase())
   const [activo, setActivo] = useState(usuario?.estado_usuario ?? true)
   const [errores, setErrores] = useState<Partial<Record<'apodo' | 'nombre' | 'correo' | 'clave' | 'rol', string>>>({})
+  const confirmar = useConfirmar()
+  const [temporal, setTemporal] = useState<{ apodo: string; clave: string } | null>(null)
+
+  const asignarTemporal = async () => {
+    if (!usuario) return
+    if (!(await confirmar({ titulo: `¿Asignar una contraseña temporal a ${usuario.apodo_usuario}?`, mensaje: 'La contraseña actual dejará de servir. La persona deberá elegir una propia al ingresar.', confirmar: 'Asignar' }))) return
+    void ejecutar(async () => {
+      try {
+        setTemporal({ apodo: usuario.apodo_usuario, clave: await asignarClaveTemporal(usuario.id) })
+        void refrescar('usuarios')
+      } catch (e) {
+        toast.error(mensajeGuardar(e, 'No se pudo asignar la contraseña temporal.'))
+      }
+    })
+  }
 
   // A = Administrador, D = Digitador. Si el usuario ya tiene otro rol (ej.
   // S = Comisiones) se muestra y se conserva en vez de cambiarlo sin avisar.
@@ -160,7 +180,8 @@ function FormularioUsuario({
     if (!nombre.trim()) errs.nombre = 'El nombre es obligatorio.'
     const c = correo.trim()
     if (c && (!c.includes('@') || !c.includes('.'))) errs.correo = 'Correo no válido.'
-    if (!clave && !usuario) errs.clave = 'La contraseña es obligatoria para usuarios nuevos.'
+    if (CLAVE_PROPIA) { /* la contraseña la genera la base */ }
+    else if (!clave && !usuario) errs.clave = 'La contraseña es obligatoria para usuarios nuevos.'
     else if (clave && clave.length < MIN_CLAVE) errs.clave = `Mínimo ${MIN_CLAVE} caracteres.`
     if (esUnoMismo && rol !== 'A') errs.rol = 'No puede quitarse a sí mismo el rol de Administrador.'
     setErrores(errs)
@@ -177,7 +198,7 @@ function FormularioUsuario({
           toast.error('Ya existe otro usuario con ese apodo.')
           return
         }
-        await guardarUsuario(
+        const idGuardado = await guardarUsuario(
           usuario?.id ?? null,
           {
             apodo_usuario: apodo.trim(),
@@ -187,17 +208,24 @@ function FormularioUsuario({
             correo_usuario: c ? c.toLowerCase() : null,
             estado_usuario: activo,
           },
-          // Solo se envía si se escribió una nueva (la base la convierte en hash).
-          clave || undefined,
+          // Solo se envía si se escribió una nueva (la base la convierte en hash). Con CLAVE_PROPIA nadie la
+          // escribe: un usuario nuevo nace con una clave que nadie conoce y se le asigna una temporal.
+          CLAVE_PROPIA ? (usuario ? undefined : `${crypto.randomUUID()}${crypto.randomUUID()}`) : clave || undefined,
         )
         toast.success(usuario ? 'Usuario actualizado.' : 'Usuario creado.')
         void refrescar('usuarios')
+        if (CLAVE_PROPIA && !usuario && idGuardado != null) {
+          setTemporal({ apodo: apodo.trim(), clave: await asignarClaveTemporal(idGuardado) })
+          return
+        }
         onCerrar()
       } catch (e) {
         toast.error(mensajeGuardar(e, 'Ya existe un usuario con ese apodo.'))
       }
     })
   }
+
+  if (temporal) return <DialogoClaveTemporal apodo={temporal.apodo} clave={temporal.clave} onCerrar={onCerrar} />
 
   return (
     <DialogoFormulario
@@ -219,14 +247,29 @@ function FormularioUsuario({
         </Campo>
       </Seccion>
       <Seccion titulo="Acceso">
-        <Campo
-          etiqueta={usuario ? 'Nueva contraseña' : 'Contraseña'}
-          obligatorio={!usuario}
-          error={errores.clave}
-          ayuda={usuario ? `Déjela vacía para no cambiarla. Mínimo ${MIN_CLAVE} caracteres.` : `Mínimo ${MIN_CLAVE} caracteres.`}
-        >
-          <Input type="password" autoComplete="new-password" value={clave} onChange={(e) => setClave(e.target.value)} />
-        </Campo>
+        {CLAVE_PROPIA ? (
+          <div className="sm:col-span-2">
+            {!usuario ? (
+              <Aviso tono="navy">Al guardar se genera una contraseña temporal para entregársela. La persona elegirá la suya al ingresar.</Aviso>
+            ) : esUnoMismo ? (
+              <p className="text-[13px] text-ink-soft">Cambie su contraseña con la llave del menú lateral.</p>
+            ) : (
+              <div className="flex flex-col items-start gap-1.5">
+                <Boton variante="secundario" tamano="sm" onClick={() => void asignarTemporal()} disabled={guardando}>Asignar contraseña temporal</Boton>
+                <span className="text-[12px] text-ink-soft">Para quien la olvidó. Usted no llega a conocer la contraseña definitiva.</span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <Campo
+            etiqueta={usuario ? 'Nueva contraseña' : 'Contraseña'}
+            obligatorio={!usuario}
+            error={errores.clave}
+            ayuda={usuario ? `Déjela vacía para no cambiarla. Mínimo ${MIN_CLAVE} caracteres.` : `Mínimo ${MIN_CLAVE} caracteres.`}
+          >
+            <Input type="password" autoComplete="new-password" value={clave} onChange={(e) => setClave(e.target.value)} />
+          </Campo>
+        )}
         <Campo etiqueta="Rol" obligatorio error={errores.rol}>
           <SelectorSimple valor={rol} onCambio={(v) => v && setRol(v)} opciones={roles} />
         </Campo>

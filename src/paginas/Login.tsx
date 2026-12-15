@@ -6,6 +6,7 @@ import { Boton } from '@/components/ui/button'
 import { Campo, Input } from '@/components/ui/campos'
 import { Dialogo } from '@/components/ui/dialogo'
 import { iniciarSesion, useSesion } from '@/lib/sesion'
+import { CLAVE_PROPIA } from '@/lib/novedades'
 import { ES_PRUEBAS, MODO_DEMO } from '@/lib/supabase'
 
 export default function Login() {
@@ -95,10 +96,17 @@ export default function Login() {
         ancho="sm"
         pie={<Boton onClick={() => setOlvido(false)}>Entendido</Boton>}
       >
-        <p className="text-ink-soft">
-          Por seguridad, la contraseña solo la puede restablecer un administrador. Pídale que le asigne una nueva desde
-          Catálogos → Usuarios.
-        </p>
+        {CLAVE_PROPIA ? (
+          <p className="text-ink-soft">
+            Pídale a un administrador una contraseña temporal (en Catálogos → Usuarios). Con ella ingresa y el sistema le pide elegir una propia:
+            el administrador nunca llega a conocer la suya.
+          </p>
+        ) : (
+          <p className="text-ink-soft">
+            Por seguridad, la contraseña solo la puede restablecer un administrador. Pídale que le asigne una nueva desde
+            Catálogos → Usuarios.
+          </p>
+        )}
       </Dialogo>
     </div>
   )

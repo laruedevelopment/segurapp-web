@@ -144,6 +144,18 @@ export async function iniciarSesion(apodo: string, clave: string): Promise<Resul
   return { ok: true }
 }
 
+/** Cambia datos del usuario de la sesión (por ejemplo, que ya no tiene clave temporal) y lo guarda. */
+export function actualizarUsuarioSesion(cambios: Partial<Usuario>) {
+  if (!sesion) return
+  sesion = { ...sesion, usuario: { ...sesion.usuario, ...cambios } }
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify(sesion))
+  } catch {
+    /* sin almacenamiento: vale mientras la pestaña esté abierta */
+  }
+  avisar()
+}
+
 /** Olvida el usuario y vuelve a la clave pública. */
 export function cerrarSesion() {
   olvidarVistas()

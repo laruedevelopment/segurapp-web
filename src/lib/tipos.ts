@@ -12,6 +12,8 @@ export interface Usuario {
   asesor_id: number | null
   correo_usuario: string | null
   estado_usuario: boolean
+  /** La contraseña la asignó un administrador y debe cambiarse al entrar. */
+  clave_temporal?: boolean
 }
 
 export interface Cliente {

@@ -11,10 +11,13 @@ export function Dialogo({
   descripcion,
   ancho = 'md',
   pie,
+  sinCerrar = false,
   children,
 }: {
   abierto: boolean
   onCerrar: () => void
+  /** No se cierra con la X, Escape ni fuera del cuadro (el contenido ofrece su propia salida). */
+  sinCerrar?: boolean
   titulo: ReactNode
   descripcion?: ReactNode
   ancho?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
@@ -23,7 +26,7 @@ export function Dialogo({
 }) {
   const anchos = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-3xl', xl: 'max-w-5xl', full: 'max-w-[min(1400px,96vw)]' }
   return (
-    <Dialog.Root open={abierto} onOpenChange={(v) => !v && onCerrar()}>
+    <Dialog.Root open={abierto} onOpenChange={(v) => !v && !sinCerrar && onCerrar()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/40 backdrop-blur-[1px]" />
         <Dialog.Content
@@ -42,11 +45,13 @@ export function Dialogo({
                 <Dialog.Description className="sr-only">{typeof titulo === 'string' ? titulo : ''}</Dialog.Description>
               )}
             </div>
-            <Dialog.Close asChild>
-              <Boton variante="fantasma" tamano="icono" aria-label="Cerrar">
-                <X />
-              </Boton>
-            </Dialog.Close>
+            {!sinCerrar && (
+              <Dialog.Close asChild>
+                <Boton variante="fantasma" tamano="icono" aria-label="Cerrar">
+                  <X />
+                </Boton>
+              </Dialog.Close>
+            )}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
           {pie && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{pie}</div>}

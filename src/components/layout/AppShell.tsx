@@ -10,7 +10,8 @@ import { useConteoComisionesSospechosas } from '@/datos/comisionesRevision'
 import { useConteoEliminaciones } from '@/datos/eliminacion'
 import { cerrarSesion, esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import { ES_PRUEBAS, MODO_DEMO } from '@/lib/supabase'
-import { EN_REVISION, MENU_Y_GUIA, NOVEDADES, SARLAFT, SOAT_RTM } from '@/lib/novedades'
+import { CLAVE_PROPIA, EN_REVISION, MENU_Y_GUIA, NOVEDADES, SARLAFT, SOAT_RTM } from '@/lib/novedades'
+import { DialogoCambiarClave } from '@/components/DialogosClave'
 import { useNivel } from '@/datos/permisos'
 import { cn } from '@/lib/utils'
 import { MenuLateral, type ItemMenu } from './MenuLateral'
@@ -32,6 +33,7 @@ export function AppShell() {
   const sesion = useSesion()
   const navigate = useNavigate()
   const [menuMovil, setMenuMovil] = useState(false)
+  const [cambiandoClave, setCambiandoClave] = useState(false)
   const [colapsado, setColapsado] = useState(leerColapsado)
   const alternarMenu = () =>
     setColapsado((c) => {
@@ -43,6 +45,8 @@ export function AppShell() {
       return !c
     })
   const usuario = sesion?.usuario
+  // La contraseña que dio un administrador es temporal: hay que cambiarla antes de usar la aplicación.
+  const claveObligatoria = CLAVE_PROPIA && usuario?.clave_temporal === true
   const casos = useCasosPendientes()
   const comisionesRevisar = useConteoComisionesSospechosas()
   const eliminaciones = useConteoEliminaciones()
@@ -105,6 +109,17 @@ export function AppShell() {
         </div>
       </div>
       )}
+      {CLAVE_PROPIA && (
+        <button
+          type="button"
+          onClick={() => setCambiandoClave(true)}
+          title="Cambiar mi contraseña"
+          aria-label="Cambiar mi contraseña"
+          className="flex size-11 items-center justify-center rounded-lg text-ink-soft hover:bg-muted hover:text-navy"
+        >
+          <KeyRound className="size-4" />
+        </button>
+      )}
       <button
         type="button"
         onClick={salir}
@@ -131,6 +146,9 @@ export function AppShell() {
 
   return (
     <div className="flex h-full">
+      {CLAVE_PROPIA && (claveObligatoria || cambiandoClave) && (
+        <DialogoCambiarClave obligatorio={claveObligatoria} onCerrar={() => setCambiandoClave(false)} onSalir={salir} />
+      )}
       {/* Menú lateral (escritorio) */}
       <aside className={cn('hidden shrink-0 flex-col border-r border-line bg-surface lg:flex', colapsado ? 'w-[68px]' : 'w-64')}>
         {marcaDe(colapsado)}

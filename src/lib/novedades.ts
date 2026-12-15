@@ -75,3 +75,9 @@ export const SARLAFT: boolean = true
 
 /** Aplazado: guardar y abrir el enlace al PDF (Drive u otro). Oculto también en pruebas. */
 export const ENLACE_PDF: boolean = false
+
+/**
+ * En revisión: cada persona cambia su contraseña (y la temporal que da un administrador se cambia al
+ * entrar). El administrador ya no escribe contraseñas.
+ */
+export const CLAVE_PROPIA: boolean = ES_AMBIENTE_PRUEBAS

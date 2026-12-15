@@ -226,15 +226,22 @@ export async function guardarUsuario(
   id: number | null,
   u: Omit<Usuario, 'id'>,
   nuevaClave?: string,
-) {
+): Promise<number | null> {
   const fila = { ...u, ...(nuevaClave ? { clave_usuario: nuevaClave } : {}) }
-  const { error } = id == null
-    ? await db.from('usuarios').insert(fila)
-    : await db.from('usuarios').update(fila).eq('id', id)
+  if (id == null) {
+    const { data, error } = await db.from('usuarios').insert(fila).select('id').single()
+    if (error) {
+      if (error.code === '23505') throw new Error('Ya existe un usuario con ese apodo.')
+      throw error
+    }
+    return (data as { id: number }).id
+  }
+  const { error } = await db.from('usuarios').update(fila).eq('id', id)
   if (error) {
     if (error.code === '23505') throw new Error('Ya existe un usuario con ese apodo.')
     throw error
   }
+  return id
 }
 
 // ── Aprendizaje de la IA ────────────────────────────────────────────────────
