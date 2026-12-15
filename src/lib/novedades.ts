@@ -77,10 +77,10 @@ export const SARLAFT: boolean = true
 export const ENLACE_PDF: boolean = false
 
 /**
- * En revisión: cada persona cambia su contraseña (y la temporal que da un administrador se cambia al
+ * Publicado: cada persona cambia su contraseña (y la temporal que da un administrador se cambia al
  * entrar). El administrador ya no escribe contraseñas.
  */
-export const CLAVE_PROPIA: boolean = ES_AMBIENTE_PRUEBAS
+export const CLAVE_PROPIA: boolean = true
 
 /**
  * En revisión: consultar el RUNT a mano consulta de verdad (solo reutiliza lo de hace pocos minutos) y
