@@ -25,7 +25,9 @@ describe('textoDias', () => {
 describe('estados', () => {
   it('etiqueta y cierre', () => {
     expect(etiquetaEstado(null)).toBe('Por recordar')
-    expect(etiquetaEstado('R')).toBe('Renovará')
+    expect(etiquetaEstado('C')).toBe('Pendiente')
+    expect(etiquetaEstado('R')).toBe('En proceso')
+    expect(etiquetaEstado('N')).toBe('No renovar')
     expect(estaCerrado('F')).toBe(true)
     expect(estaCerrado('N')).toBe(true)
     expect(estaCerrado('C')).toBe(false)
@@ -56,7 +58,7 @@ describe('resumen', () => {
       { dias: 2, estado: 'F' },
     ])
     expect(r).toEqual({ urgentes: 2, vencidas: 1, rojo: 2, ambar: 1, verde: 1, porAtender: 5, renovara: 1 })
-    expect(textoResumen(r)).toBe('1 vencida · 2 en rojo (15 días o menos) · 1 en ámbar · 5 por atender · 1 renovará')
+    expect(textoResumen(r)).toBe('1 vencida · 2 en rojo (15 días o menos) · 1 en ámbar · 5 por atender · 1 en proceso')
   })
   it('sin nada por atender', () => {
     expect(textoResumen(resumir([]))).toContain('Nada por atender')

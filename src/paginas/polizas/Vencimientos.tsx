@@ -1,6 +1,6 @@
 import { FiltroRamos, useMarcasRamo } from '@/components/FiltroRamos'
 import { filtrarPorRamo, ramosDe } from '@/datos/ramosVencimientosLogica'
-import { EN_REVISION, NOVEDADES, DESCARTAR_TODOS, RTM_EN_VENCIMIENTOS, SOAT_RTM, VISTA_AMPLIA } from '@/lib/novedades'
+import { EN_REVISION, NOVEDADES, DESCARTAR_TODOS, RTM_EN_VENCIMIENTOS, SOAT_RTM, TEXTOS_SEGUIMIENTO, VISTA_AMPLIA } from '@/lib/novedades'
 import MensajeCliente from '@/components/MensajeCliente'
 import { admiteMensaje, mensajeRtm, mensajeSeguro } from '@/datos/mensajeLogica'
 import { useEstadoSesion } from '@/lib/estadoSesion'
@@ -118,7 +118,7 @@ function Fila({ v, marcada, onMarcar, rtmVence }: { v: Vencimiento; marcada: boo
       {rtm}
       {v.nota && !abierta && <div className="mt-1 text-[13px] italic">“{v.nota}”</div>}
       {v.proximoContacto && !cerrado && (
-        <div className="text-[12px] text-ink-soft">Volver a llamar: {fmtFecha(aFecha(v.proximoContacto))}</div>
+        <div className="text-[12px] text-ink-soft">{TEXTOS_SEGUIMIENTO ? 'Volver a recordar el' : 'Volver a llamar:'} {fmtFecha(aFecha(v.proximoContacto))}</div>
       )}
     </>
   )
@@ -230,7 +230,7 @@ function Fila({ v, marcada, onMarcar, rtmVence }: { v: Vencimiento; marcada: boo
         <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
           <AreaTexto value={nota} maxLength={500} rows={2} placeholder="Nota (por ejemplo: pidió cotizar con otra aseguradora)" onChange={(e) => setNota(e.target.value)} />
           <div className="flex flex-wrap items-center gap-2">
-            <label className="text-[13px] text-ink-soft" htmlFor={`prox-${v.polizaId}`}>Volver a llamar el</label>
+            <label className="text-[13px] text-ink-soft" htmlFor={`prox-${v.polizaId}`}>{TEXTOS_SEGUIMIENTO ? 'Volver a recordar el' : 'Volver a llamar el'}</label>
             <Input id={`prox-${v.polizaId}`} type="date" className="h-9 w-44" value={proximo} onChange={(e) => setProximo(e.target.value)} />
             <Boton tamano="sm" cargando={guardar.isPending} onClick={() => guardar.mutate({ estado: v.estado, nota, proximo })}>
               Guardar

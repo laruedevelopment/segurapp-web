@@ -14,7 +14,7 @@ import { textoRtm } from '@/datos/soatRtmLogica'
 import { causaAmigable } from '@/lib/errores'
 import { useConsultasRuntMes, useRunt, type VehiculoRunt } from '@/datos/runt'
 import { esAdmin, useSesion } from '@/lib/sesion'
-import { DESCARTAR_TODOS, EN_REVISION, EXCEL_SOAT, NOVEDADES, RESULTADO_RUNT, SOAT_REPETIDOS, SOAT_RTM, SOAT_TODAS, VISTA_AMPLIA } from '@/lib/novedades'
+import { DESCARTAR_TODOS, EN_REVISION, EXCEL_SOAT, NOVEDADES, RESULTADO_RUNT, SOAT_REPETIDOS, SOAT_RTM, SOAT_TODAS, TEXTOS_SEGUIMIENTO, VISTA_AMPLIA } from '@/lib/novedades'
 import { CasillaTactil } from '@/components/ui/campos'
 import { toast } from 'sonner'
 import { aLineaSoat } from './soatLineas'
@@ -155,8 +155,10 @@ function Fila({ f, ficha, conRunt, puedeDecidir, gestion, marcada, onMarcar }: {
       </div>
       {enUnRenglon ? (
         <div className="mt-2 flex flex-wrap items-start border-t border-line pt-2 [&>*>div]:mt-0 [&>*>div]:border-t-0 [&>*>div]:pt-0">
-          {decidir && <div className="pr-4">{decidir}</div>}
+          {!TEXTOS_SEGUIMIENTO && decidir && <div className="pr-4">{decidir}</div>}
           <div className="min-w-0 flex-1">{runt}</div>
+          {/* A la derecha, junto al botón de consultar el RUNT y los demás botones del SOAT. */}
+          {TEXTOS_SEGUIMIENTO && decidir && <div className="pl-2">{decidir}</div>}
         </div>
       ) : (
         <>

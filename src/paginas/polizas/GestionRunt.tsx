@@ -14,7 +14,7 @@ import { CLAVE_VENCIMIENTOS } from '@/datos/vencimientos'
 import type { FilaSoat } from '@/datos/soatLogica'
 import { causaAmigable } from '@/lib/errores'
 import { useMostrarResultadoRunt } from './resultadoRuntContexto'
-import { TEXTOS_RUNT } from '@/lib/novedades'
+import { TEXTOS_RUNT, TEXTOS_SEGUIMIENTO } from '@/lib/novedades'
 import { aFecha, fmtFecha } from '@/lib/fechas'
 import { useSesion } from '@/lib/sesion'
 
@@ -106,8 +106,8 @@ export default function GestionRunt({ f, ficha, gestion, puedeConsultar = true }
             </Link>
           </>
         )}
-        <Boton variante="fantasma" tamano="sm" aria-expanded={abierto === 'descartar'} onClick={() => setAbierto((a) => (a === 'descartar' ? null : 'descartar'))}>
-          <Ban /> Descartar
+        <Boton variante="fantasma" tamano="sm" className={TEXTOS_SEGUIMIENTO ? 'ml-auto' : undefined} aria-expanded={abierto === 'descartar'} onClick={() => setAbierto((a) => (a === 'descartar' ? null : 'descartar'))}>
+          <Ban /> {TEXTOS_SEGUIMIENTO ? 'Descartar recordatorio' : 'Descartar'}
         </Boton>
       </div>
       {abierto === 'propietario' && noEsta && puedeConsultar && (

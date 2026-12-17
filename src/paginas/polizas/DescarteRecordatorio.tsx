@@ -11,6 +11,7 @@ import { marcarDescarte } from '@/datos/runtGestion'
 import { MOTIVOS, type Motivo } from '@/datos/runtGestionLogica'
 import { CLAVE_SOAT } from '@/datos/soat'
 import { CLAVE_VENCIMIENTOS, guardarSeguimiento, type Vencimiento } from '@/datos/vencimientos'
+import { TEXTOS_SEGUIMIENTO } from '@/lib/novedades'
 import { causaAmigable } from '@/lib/errores'
 import { useSesion } from '@/lib/sesion'
 
@@ -40,7 +41,7 @@ export default function DescarteRecordatorio({ v }: { v: Vencimiento }) {
     },
     onSuccess: (_r, descartar) => {
       setAbierto(false)
-      toast.success(!descartar ? 'Restaurado.' : v.rtm ? 'Descartado. Se restaura en SOAT/RTM, en "descartados".' : 'Descartado. Lo ve en "No renueva" y desde ahí se puede restaurar.')
+      toast.success(!descartar ? 'Restaurado.' : v.rtm ? 'Descartado. Se restaura en SOAT/RTM, en "descartados".' : `Descartado. Lo ve en "${TEXTOS_SEGUIMIENTO ? 'No renovar' : 'No renueva'}" y desde ahí se puede restaurar.`)
       for (const queryKey of [CLAVE_VENCIMIENTOS, CLAVE_SOAT, CLAVE_RUNT]) void qc.invalidateQueries({ queryKey })
     },
     onError: (e) => toast.error(causaAmigable(e, 'No se pudo guardar')),
@@ -57,7 +58,7 @@ export default function DescarteRecordatorio({ v }: { v: Vencimiento }) {
   return (
     <>
       <Boton variante="fantasma" tamano="sm" onClick={() => setAbierto(true)}>
-        <Ban /> Descartar
+        <Ban /> {TEXTOS_SEGUIMIENTO ? 'Descartar recordatorio' : 'Descartar'}
       </Boton>
       {abierto && (
         <Dialogo

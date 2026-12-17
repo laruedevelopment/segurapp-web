@@ -21,7 +21,7 @@ describe('descartar recordatorios', () => {
     expect(placasDeDescarte(v({}))).toEqual(['ABC123'])
     expect(placasDeDescarte(v({ nombreRamo: 'RECORDATORIOS', nombreProd: 'CITA' }))).toEqual([])
   })
-  it('una placa descartada deja su recordatorio como "No renueva"', () => {
+  it('una placa descartada deja su recordatorio como "No renovar"', () => {
     const [a, b, c] = aplicarDescartes([v({}), v({ clienteId: 8 }), v({ nroPoliza: '9', prima: 10 })], [g('ABC123', 7)])
     expect([a.estado, a.descartado]).toEqual(['N', true])
     expect(b.estado).toBe('P')

@@ -114,3 +114,9 @@ export const RECORDATORIOS_OFERTA: boolean = true
 
 /** En revisión: botón «Recordar» en la póliza para crear un recordatorio de oferta con el cliente y la fecha ya puestos. */
 export const RECORDAR_DESDE_POLIZA: boolean = ES_AMBIENTE_PRUEBAS
+
+/**
+ * En revisión: «Descartar recordatorio» (a la derecha, junto a los otros botones del SOAT), «Volver a recordar el …»
+ * en lugar de «Volver a llamar» y estados del seguimiento: Por recordar, Pendiente, En proceso, Renovada, No renovar.
+ */
+export const TEXTOS_SEGUIMIENTO: boolean = ES_AMBIENTE_PRUEBAS

@@ -1,4 +1,4 @@
-import { NOVEDADES } from '@/lib/novedades'
+import { NOVEDADES, TEXTOS_SEGUIMIENTO } from '@/lib/novedades'
 import { placasDePoliza } from '@/lib/placa'
 import { claveGrupo } from './grupoPolizaLogica'
 
@@ -6,13 +6,23 @@ import { claveGrupo } from './grupoPolizaLogica'
 
 export type EstadoSeguimiento = 'P' | 'C' | 'R' | 'F' | 'N'
 
-export const ESTADOS_SEGUIMIENTO: { valor: EstadoSeguimiento; etiqueta: string }[] = [
-  { valor: 'P', etiqueta: 'Por recordar' },
-  { valor: 'C', etiqueta: 'Contactado' },
-  { valor: 'R', etiqueta: 'Renovará' },
-  { valor: 'F', etiqueta: 'Renovada' },
-  { valor: 'N', etiqueta: 'No renueva' },
-]
+// Los valores guardados no cambian (P, C, R, F, N): solo cómo se llaman. Contactado pasó a «Pendiente»
+// y Renovará a «En proceso», en el mismo orden de siempre.
+export const ESTADOS_SEGUIMIENTO: { valor: EstadoSeguimiento; etiqueta: string }[] = TEXTOS_SEGUIMIENTO
+  ? [
+      { valor: 'P', etiqueta: 'Por recordar' },
+      { valor: 'C', etiqueta: 'Pendiente' },
+      { valor: 'R', etiqueta: 'En proceso' },
+      { valor: 'F', etiqueta: 'Renovada' },
+      { valor: 'N', etiqueta: 'No renovar' },
+    ]
+  : [
+      { valor: 'P', etiqueta: 'Por recordar' },
+      { valor: 'C', etiqueta: 'Contactado' },
+      { valor: 'R', etiqueta: 'Renovará' },
+      { valor: 'F', etiqueta: 'Renovada' },
+      { valor: 'N', etiqueta: 'No renueva' },
+    ]
 
 export const etiquetaEstado = (e: string | null | undefined) =>
   ESTADOS_SEGUIMIENTO.find((x) => x.valor === e)?.etiqueta ?? 'Por recordar'
@@ -96,7 +106,7 @@ export function textoResumen(r: ResumenVencimientos): string {
     r.rojo ? `${r.rojo} en rojo (15 días o menos)` : '',
     r.ambar ? `${r.ambar} en ámbar` : '',
     `${r.porAtender} por atender`,
-    r.renovara ? `${r.renovara} ${r.renovara === 1 ? 'renovará' : 'renovarán'}` : '',
+    r.renovara ? (TEXTOS_SEGUIMIENTO ? `${r.renovara} en proceso` : `${r.renovara} ${r.renovara === 1 ? 'renovará' : 'renovarán'}`) : '',
   ].filter(Boolean)
   return partes.join(' · ')
 }
