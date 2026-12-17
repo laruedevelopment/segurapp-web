@@ -132,6 +132,10 @@ const RPC: Record<string, (a: Record<string, unknown>) => unknown> = {
     const r = (T.recordatorios_oferta ?? []).find((x) => x.id === a.p_id)
     if (r) r.estado = a.p_estado
   },
+  sarlaft_editar: (a) => {
+    const f = (T.sarlaft ?? []).find((x) => x.id === a.p_id)
+    if (f) Object.assign(f, { nombre: a.p_nombre, tipo_documento: a.p_tipo_documento, fecha_diligenciamiento: a.p_fecha, aseguradora: a.p_aseguradora, datos: a.p_datos })
+  },
   sarlaft_anular: (a) => {
     const f = (T.sarlaft ?? []).find((x) => x.id === a.p_id)
     if (f) f.anulado = true

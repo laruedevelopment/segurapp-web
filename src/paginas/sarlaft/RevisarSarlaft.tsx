@@ -5,7 +5,7 @@ import { Aviso } from '@/components/ui/basicos'
 import { Boton } from '@/components/ui/button'
 import { Campo, Input, InputNumero, SelectorSimple } from '@/components/ui/campos'
 import { Dialogo } from '@/components/ui/dialogo'
-import { CLAVE_SARLAFT, clientesPorDocumento, guardarSarlaft } from '@/datos/sarlaft'
+import { CLAVE_SARLAFT, clientesPorDocumento, editarSarlaft, guardarSarlaft } from '@/datos/sarlaft'
 import { avisosSarlaft, datosParaGuardar, enlaceValido, filasDe, nombreDe, SECCIONES, type CampoSarlaft, type DatosSarlaft, type FilaSarlaft, type TablaSarlaft, type ValorDato } from '@/datos/sarlaftLogica'
 import { causaAmigable } from '@/lib/errores'
 import { aISO, hoy } from '@/lib/fechas'
@@ -54,14 +54,15 @@ function Tabla({ tabla, filas, dudosa, onCambio }: { tabla: TablaSarlaft; filas:
   )
 }
 
-/** Lo que leyó la IA, para corregirlo antes de guardar. */
-export default function RevisarSarlaft({ lectura, onCerrar }: { lectura: Record<string, unknown>; onCerrar: () => void }) {
+/** Lo que leyó la IA (o un formulario vacío, o uno ya guardado), para corregirlo antes de guardar. */
+export default function RevisarSarlaft({ lectura, onCerrar, edicionId }: { lectura: Record<string, unknown>; onCerrar: () => void; /** Si viene, se corrige ese formulario en lugar de crear uno. */ edicionId?: number }) {
   const qc = useQueryClient()
   const usuarioId = useSesion()?.usuario.id
   const [datos, setDatos] = useState<DatosSarlaft>(() => lectura as DatosSarlaft)
   const [fecha, setFecha] = useState(() => String(lectura.fecha_diligenciamiento ?? ''))
   const [aseguradora, setAseguradora] = useState(() => String(lectura.aseguradora ?? ''))
   const [enlace, setEnlace] = useState('')
+  const manual = edicionId == null && lectura.manual === true
   const dudosos = new Set(Array.isArray(lectura.campos_dudosos) ? (lectura.campos_dudosos as string[]) : [])
   const doc = normalizarAlfanumerico(String(datos.numero_documento ?? ''))
   const nombre = nombreDe(datos)
@@ -78,7 +79,16 @@ export default function RevisarSarlaft({ lectura, onCerrar }: { lectura: Record<
 
   const guardar = useMutation({
     mutationFn: () =>
-      guardarSarlaft({
+      edicionId != null
+        ? editarSarlaft({
+            id: edicionId,
+            nombre: nombre.slice(0, 200),
+            tipo_documento: String(datos.tipo_documento ?? '') || null,
+            fecha,
+            aseguradora: aseguradora.trim().slice(0, 120) || null,
+            datos: datosParaGuardar(datos),
+          })
+        : guardarSarlaft({
         doc_norm: doc,
         tipo_documento: String(datos.tipo_documento ?? '') || null,
         nombre: nombre.slice(0, 200),
@@ -90,7 +100,7 @@ export default function RevisarSarlaft({ lectura, onCerrar }: { lectura: Record<
       }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: CLAVE_SARLAFT })
-      toast.success('SARLAFT guardado.')
+      toast.success(edicionId != null ? 'Cambios guardados.' : 'SARLAFT guardado.')
       onCerrar()
     },
     onError: (e) => toast.error(causaAmigable(e, 'No se pudo guardar')),
@@ -101,13 +111,19 @@ export default function RevisarSarlaft({ lectura, onCerrar }: { lectura: Record<
       abierto
       ancho="xl"
       onCerrar={onCerrar}
-      titulo="Revise los datos antes de guardar"
-      descripcion="Compare con el documento: la lectura puede equivocarse, sobre todo en letra a mano. El archivo no se guarda."
+      titulo={edicionId != null ? 'Editar el formulario' : manual ? 'Nuevo formulario SARLAFT' : 'Revise los datos antes de guardar'}
+      descripcion={
+        edicionId != null
+          ? 'Corrija lo que haga falta. Queda guardada una copia de lo anterior.'
+          : manual
+            ? 'Llene lo que tenga: solo el documento, el nombre y la fecha son obligatorios.'
+            : 'Compare con el documento: la lectura puede equivocarse, sobre todo en letra a mano. El archivo no se guarda.'
+      }
       pie={
         <>
           {falta && <span className="mr-auto self-center text-[13px] text-danger">Falta {falta}.</span>}
           <Boton variante="fantasma" onClick={onCerrar}>Cancelar</Boton>
-          <Boton cargando={guardar.isPending} disabled={!!falta} onClick={() => guardar.mutate()}>Guardar</Boton>
+          <Boton cargando={guardar.isPending} disabled={!!falta} onClick={() => guardar.mutate()}>{edicionId != null ? 'Guardar cambios' : 'Guardar'}</Boton>
         </>
       }
     >
@@ -132,7 +148,7 @@ export default function RevisarSarlaft({ lectura, onCerrar }: { lectura: Record<
           <Campo etiqueta="Aseguradora" ayuda="Vacío si es el formato general">
             <Input maxLength={120} value={aseguradora} onChange={(e) => setAseguradora(e.target.value)} />
           </Campo>
-          {ENLACE_PDF && (
+          {ENLACE_PDF && edicionId == null && (
             <Campo etiqueta="Enlace al PDF (opcional)" ayuda="Dónde quedó guardado, por ejemplo en Drive">
               <Input type="url" placeholder="https://" value={enlace} onChange={(e) => setEnlace(e.target.value)} />
             </Campo>

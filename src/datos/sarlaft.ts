@@ -1,5 +1,5 @@
 import { db } from '@/lib/supabase'
-import type { ResumenSarlaft, Sarlaft } from './sarlaftLogica'
+import type { DatosSarlaft, ResumenSarlaft, Sarlaft } from './sarlaftLogica'
 
 export const CLAVE_SARLAFT = ['sarlaft'] as const
 const RESUMEN = 'id, doc_norm, tipo_documento, nombre, fecha_diligenciamiento, aseguradora, enlace, anulado'
@@ -49,6 +49,14 @@ export async function clientesPorDocumento(docs: string[]): Promise<ClienteDeDoc
 
 export async function guardarSarlaft(f: Omit<Sarlaft, 'id' | 'anulado' | 'fcreado'> & { usuario_id: number }) {
   const { error } = await db.from('sarlaft').insert(f)
+  if (error) throw error
+}
+
+export async function editarSarlaft(f: { id: number; nombre: string; tipo_documento: string | null; fecha: string; aseguradora: string | null; datos: DatosSarlaft }) {
+  // Por la función de la base: guarda copia de lo anterior y recalcula el documento.
+  const { error } = await db.rpc('sarlaft_editar', {
+    p_id: f.id, p_nombre: f.nombre, p_tipo_documento: f.tipo_documento, p_fecha: f.fecha, p_aseguradora: f.aseguradora, p_datos: f.datos,
+  })
   if (error) throw error
 }
 

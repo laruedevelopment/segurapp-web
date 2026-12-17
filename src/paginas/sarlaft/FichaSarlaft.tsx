@@ -14,7 +14,8 @@ import { anularSarlaft, CLAVE_SARLAFT, clientesPorDocumento, guardarEnlaceSarlaf
 import { avisosSarlaft, enlaceValido, ESTADOS, estadoSarlaft, filasDe, SECCIONES, type CampoSarlaft, type Sarlaft, type ValorDato } from '@/datos/sarlaftLogica'
 import { causaAmigable, mensajeAmigable } from '@/lib/errores'
 import { aFecha, aISO, fmtFecha, hoy } from '@/lib/fechas'
-import { ENLACE_PDF } from '@/lib/novedades'
+import { ENLACE_PDF, SARLAFT_EDITABLE } from '@/lib/novedades'
+import RevisarSarlaft from './RevisarSarlaft'
 import { fmtDinero, fmtDoc } from '@/lib/numeros'
 
 function mostrar(c: CampoSarlaft, v: ValorDato) {
@@ -71,6 +72,7 @@ export default function FichaSarlaft() {
   const cliente = clientes.data?.[0]
   const polizas = useQuery({ queryKey: ['sarlaft-polizas', cliente?.id], queryFn: () => listarPolizasDeCliente(cliente!.id), enabled: !!cliente })
   const [elegido, setElegido] = useState<number | null>(null)
+  const [editando, setEditando] = useState(false)
 
   const validos = (consulta.data ?? []).filter((x) => !x.anulado)
   const s = validos.find((x) => x.id === elegido) ?? validos[0]
@@ -185,7 +187,8 @@ export default function FichaSarlaft() {
             })}
 
             {nivel === 'E' && (
-              <div className="flex justify-end">
+              <div className="flex justify-end gap-2">
+                {SARLAFT_EDITABLE && <Boton variante="secundario" onClick={() => setEditando(true)}>Editar este formulario</Boton>}
                 <Boton
                   variante="fantasma"
                   cargando={anular.isPending}
@@ -200,6 +203,14 @@ export default function FichaSarlaft() {
           </>
         )}
       </Contenido>
+      {editando && s && (
+        <RevisarSarlaft
+          key={s.id}
+          edicionId={s.id}
+          lectura={{ ...s.datos, fecha_diligenciamiento: s.fecha_diligenciamiento, aseguradora: s.aseguradora ?? '', tipo_documento: s.tipo_documento ?? s.datos.tipo_documento }}
+          onCerrar={() => setEditando(false)}
+        />
+      )}
     </div>
   )
 }

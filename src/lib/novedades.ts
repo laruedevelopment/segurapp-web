@@ -120,3 +120,9 @@ export const RECORDAR_DESDE_POLIZA: boolean = ES_AMBIENTE_PRUEBAS
  * en lugar de «Volver a llamar» y estados del seguimiento: Por recordar, Pendiente, En proceso, Renovada, No renovar.
  */
 export const TEXTOS_SEGUIMIENTO: boolean = ES_AMBIENTE_PRUEBAS
+
+/**
+ * En revisión: crear un SARLAFT a mano y editar uno ya guardado (queda copia de lo anterior). Requiere la migración
+ * 20261217090000_sarlaft_editar.sql.
+ */
+export const SARLAFT_EDITABLE: boolean = ES_AMBIENTE_PRUEBAS

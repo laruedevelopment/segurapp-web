@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { ChevronRight, ShieldCheck, Upload } from 'lucide-react'
+import { ChevronRight, Pencil, ShieldCheck, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Contenido, EncabezadoPagina } from '@/components/layout/AppShell'
 import { Cargando, Chip, Etiqueta, MensajeError, Vacio } from '@/components/ui/basicos'
@@ -15,6 +15,7 @@ import { causaAmigable, mensajeAmigable } from '@/lib/errores'
 import { aFecha, aISO, fmtFecha, hoy } from '@/lib/fechas'
 import { normalizarAlfanumerico, normalizarTexto } from '@/lib/filtros'
 import { fmtDoc } from '@/lib/numeros'
+import { SARLAFT_EDITABLE } from '@/lib/novedades'
 import RevisarSarlaft from './RevisarSarlaft'
 
 /** Los formularios SARLAFT por persona: quién está al día y a quién hay que pedírselo de nuevo. */
@@ -69,6 +70,11 @@ export default function Sarlaft() {
                   if (f) leer.mutate(f)
                 }}
               />
+              {SARLAFT_EDITABLE && (
+                <Boton variante="secundario" onClick={() => setLectura({ manual: true, fecha_diligenciamiento: aISO(hoy())! })}>
+                  <Pencil /> Crear a mano
+                </Boton>
+              )}
               <Boton cargando={leer.isPending} onClick={() => archivo.current?.click()}>
                 <Upload /> Cargar formulario
               </Boton>
