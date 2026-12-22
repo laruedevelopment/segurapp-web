@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, FileDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { Contenido, EncabezadoPagina } from '@/components/layout/AppShell'
 import { Aviso, Cargando, Chip, Etiqueta, MensajeError, Tarjeta, Vacio } from '@/components/ui/basicos'
@@ -73,6 +73,20 @@ export default function FichaSarlaft() {
   const polizas = useQuery({ queryKey: ['sarlaft-polizas', cliente?.id], queryFn: () => listarPolizasDeCliente(cliente!.id), enabled: !!cliente })
   const [elegido, setElegido] = useState<number | null>(null)
   const [editando, setEditando] = useState(false)
+  const [generando, setGenerando] = useState(false)
+  async function generarPdf() {
+    if (!s) return
+    setGenerando(true)
+    try {
+      // La librería del PDF es pesada: solo se baja cuando se pide.
+      const { descargarPersonaNatural } = await import('@/lib/sarlaftPdf')
+      await descargarPersonaNatural({ ...s.datos, fecha_diligenciamiento: s.fecha_diligenciamiento }, `SARLAFT ${s.nombre}.pdf`, { tipoSolicitud: 'Actualización' })
+    } catch (e) {
+      toast.error(causaAmigable(e, 'No se pudo generar el PDF'))
+    } finally {
+      setGenerando(false)
+    }
+  }
 
   const validos = (consulta.data ?? []).filter((x) => !x.anulado)
   const s = validos.find((x) => x.id === elegido) ?? validos[0]
@@ -185,6 +199,14 @@ export default function FichaSarlaft() {
                 </Tarjeta>
               )
             })}
+
+            {SARLAFT_EDITABLE && (
+              <div className="flex justify-end">
+                <Boton variante="secundario" cargando={generando} onClick={generarPdf}>
+                  <FileDown /> Generar PDF para enviar
+                </Boton>
+              </div>
+            )}
 
             {nivel === 'E' && (
               <div className="flex justify-end gap-2">
