@@ -132,3 +132,6 @@ export const SARLAFT_JURIDICA: boolean = true
 
 /** Publicado: al guardar un anexo que devuelve toda la prima, ofrecer marcar como anulada la póliza. */
 export const ANULAR_POR_ANEXO: boolean = true
+
+/** En revisión: las anuladas tampoco salen como vigentes en la búsqueda rápida, pólizas del cliente, celular, historial y SARLAFT. */
+export const ANULADAS_EN_CONSULTAS: boolean = ES_AMBIENTE_PRUEBAS

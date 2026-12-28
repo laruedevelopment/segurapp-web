@@ -1,4 +1,5 @@
 import { nombreBien } from '@/lib/placa'
+import { ANULADAS_EN_CONSULTAS } from '@/lib/novedades'
 import { useRef, type PointerEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { CalendarCheck, CalendarClock, CalendarPlus, Shield, Trash2, User } from 'lucide-react'
@@ -136,6 +137,7 @@ export function TarjetaPoliza({
       <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1">
         {p.nombre_aseg && <Etiqueta>{p.nombre_aseg}</Etiqueta>}
         {p.nombre_ramo && <Etiqueta>{p.nombre_ramo}</Etiqueta>}
+        {ANULADAS_EN_CONSULTAS && p.estado_poliza_id === 'A' && <Etiqueta><span className="font-semibold text-danger">Anulada</span></Etiqueta>}
         {p.nombre_asesor && <Etiqueta icono={<User aria-hidden="true" />}>{p.nombre_asesor}</Etiqueta>}
       </div>
 

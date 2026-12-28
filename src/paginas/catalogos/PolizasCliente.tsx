@@ -1,4 +1,5 @@
 import { nombreBien } from '@/lib/placa'
+import { ANULADAS_EN_CONSULTAS } from '@/lib/novedades'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -54,7 +55,12 @@ export default function PolizasCliente() {
     },
     { id: 'bien', titulo: 'Bien asegurado', ancho: 190, celda: (p) => nombreBien(p.bien_asegurado, p.nombre_ramo, p.nombre_prod, p.obs_poliza) ?? '', ordenar: (p) => nombreBien(p.bien_asegurado, p.nombre_ramo, p.nombre_prod, p.obs_poliza)?.toLowerCase(), titleDe: (p) => p.bien_asegurado ?? undefined },
     { id: 'fini', titulo: 'F. inicio', ancho: 95, celda: (p) => <span className="num">{fmtFecha(aFecha(p.fini_poliza)) || '—'}</span>, ordenar: (p) => p.fini_poliza },
-    { id: 'ffin', titulo: 'F. vence', ancho: 95, celda: (p) => <span className="num">{fmtFecha(aFecha(p.ffin_poliza)) || '—'}</span>, ordenar: (p) => p.ffin_poliza },
+    { id: 'ffin', titulo: 'F. vence', ancho: 95, celda: (p) => (
+      <div className="leading-tight">
+        <span className="num">{fmtFecha(aFecha(p.ffin_poliza)) || '—'}</span>
+        {ANULADAS_EN_CONSULTAS && p.estado_poliza_id === 'A' && <div className="text-[11.5px] font-semibold text-danger">Anulada</div>}
+      </div>
+    ), ordenar: (p) => p.ffin_poliza },
     { id: 'prima', titulo: 'V. prima', ancho: 120, alinear: 'der', celda: (p) => <span className="num">{p.prima_poliza ? fmtDinero(p.prima_poliza) : '—'}</span>, ordenar: (p) => p.prima_poliza },
     { id: 'asesor', titulo: 'Asesor', ancho: 140, celda: (p) => p.nombre_asesor ?? '—', ordenar: (p) => p.nombre_asesor?.toLowerCase(), titleDe: (p) => p.nombre_asesor ?? undefined },
   ]

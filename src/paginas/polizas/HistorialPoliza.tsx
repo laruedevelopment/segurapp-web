@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { ANULADAS_EN_CONSULTAS } from '@/lib/novedades'
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { History } from 'lucide-react'
@@ -85,6 +86,7 @@ export default function HistorialPoliza({ polizaId, nro, asegId, ocultable }: { 
                   <span className="min-w-0 truncate text-ink-soft" title={`${p.bien_asegurado ?? ''} ${p.obs_poliza ?? ''}`}>
                     {placasDePoliza(p.bien_asegurado, p.obs_poliza).join(' · ') || p.bien_asegurado || ''}
                   </span>
+                  {ANULADAS_EN_CONSULTAS && p.estado_poliza_id === 'A' && <Etiqueta tono="peligro">Anulada</Etiqueta>}
                   {p.id === polizaId && <Etiqueta tono="neutro">esta póliza</Etiqueta>}
                 </li>
               ))}

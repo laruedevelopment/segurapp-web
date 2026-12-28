@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ANULADAS_EN_CONSULTAS } from '@/lib/novedades'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { ExternalLink, FileDown } from 'lucide-react'
@@ -92,7 +93,7 @@ export default function FichaSarlaft() {
   const validos = (consulta.data ?? []).filter((x) => !x.anulado)
   const s = validos.find((x) => x.id === elegido) ?? validos[0]
   const hoyISO = aISO(hoy())!
-  const vigentes = (polizas.data ?? []).filter((p) => (p.ffin_poliza ?? '') >= hoyISO)
+  const vigentes = (polizas.data ?? []).filter((p) => (p.ffin_poliza ?? '') >= hoyISO && !(ANULADAS_EN_CONSULTAS && p.estado_poliza_id === 'A'))
   const estado = s && ESTADOS[estadoSarlaft(s.fecha_diligenciamiento, hoyISO)]
   const avisos = s ? avisosSarlaft(s.datos) : []
 

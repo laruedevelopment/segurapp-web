@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ANULADAS_EN_CONSULTAS } from '@/lib/novedades'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Copy, MessageCircle, Phone, Search } from 'lucide-react'
@@ -117,6 +118,7 @@ function Poliza({ p, aseg: delCatalogo, ficha, catalogo }: { p: PolizaRapida; as
         <span className="text-[16px] font-bold sm:text-[14px]">{nombreAseg}</span>
         {delRunt && <span className="text-[12px] text-ink-soft">(según el RUNT)</span>}
         <span className="text-[13px]">{p.nombre_ramo}</span>
+        {ANULADAS_EN_CONSULTAS && p.estado_poliza_id === 'A' && <span className="text-[13px] font-semibold text-danger">Anulada</span>}
         {p.bien_asegurado && <span className="w-full min-w-0 break-words text-[13px] text-ink-soft sm:w-auto sm:truncate">{p.bien_asegurado}</span>}
         <Link to={`/polizas/${p.id}`} className="w-full py-1 text-[13px] font-semibold text-navy underline sm:ml-auto sm:w-auto sm:py-0">
           Póliza {p.nro_poliza} · vence {fmtFecha(aFecha(p.ffin_poliza))}
@@ -160,7 +162,11 @@ export default function BusquedaRapida() {
   const grupos = useMemo(() => {
     if (!consulta.data) return null
     const hoyISO = aISO(hoy())!
-    const { vigentes, vencidas } = separarVigentes(consulta.data, hoyISO)
+    const anulada = (p: PolizaRapida) => ANULADAS_EN_CONSULTAS && p.estado_poliza_id === 'A'
+    const separadas = separarVigentes(consulta.data.filter((p) => !anulada(p)), hoyISO)
+    const vigentes = separadas.vigentes
+    // Las anuladas solo se ven al pedir las vencidas, y marcadas.
+    const vencidas = [...separadas.vencidas, ...consulta.data.filter(anulada)]
     const filas = verVencidas ? [...vigentes, ...vencidas] : vigentes
     const porCliente = new Map<number | string, { nombre: string; cliente: PolizaRapida; polizas: PolizaRapida[] }>()
     for (const p of filas) {
@@ -227,7 +233,7 @@ export default function BusquedaRapida() {
                 })}
                 {grupos.vencidas > 0 && (
                   <Boton tamano="sm" variante="fantasma" className="self-start" onClick={() => setVerVencidas(!verVencidas)}>
-                    {verVencidas ? 'Ocultar las vencidas' : `Ver también las vencidas (${grupos.vencidas})`}
+                    {verVencidas ? 'Ocultar las vencidas' : `Ver también las ${ANULADAS_EN_CONSULTAS ? 'vencidas y anuladas' : 'vencidas'} (${grupos.vencidas})`}
                   </Boton>
                 )}
               </>
