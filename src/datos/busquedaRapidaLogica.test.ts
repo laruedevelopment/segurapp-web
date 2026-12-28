@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aseguradoraDelRunt, enlaceTel, esIndefinida, soatDeFicha, filtroRapido, lineasDe, mensajeEmergencia, separarVigentes, textoDeBusqueda, fechasPorRecordar } from './busquedaRapidaLogica'
+import { aseguradoraDelRunt, enlaceTel, esIndefinida, soatDeFicha, filtroRapido, lineasDe, mensajeEmergencia, separarVigentes, textoDeBusqueda, fechasPorRecordar, juntarAnexos } from './busquedaRapidaLogica'
 
 describe('búsqueda rápida', () => {
   it('pide al menos 3 letras o dígitos', () => {
@@ -66,5 +66,17 @@ describe('fechasPorRecordar', () => {
   it('junta los repetidos y separa por asunto y fecha', () => {
     const r = fechasPorRecordar([f(1, 'REC SOAT'), f(2, 'REC SOAT'), f(3, 'REC RTM'), f(4, 'REC SOAT', { ffin_poliza: '2028-10-24' }), f(5, 'REC LICENCIA')])
     expect(r.map((x) => [x.id, x.que, x.veces])).toEqual([[1, 'SOAT', 2], [3, 'revisión técnico-mecánica', 1], [4, 'SOAT', 1], [5, 'licencia', 1]])
+  })
+})
+
+describe('juntarAnexos', () => {
+  const f = (id: number, nro: string | null, extra = {}) => ({ id, nro_poliza: nro, aseg_id: 1, ffin_poliza: '2027-04-15', cliente_id: 7, bien_asegurado: 'CWF212', estado_poliza_id: 'C', ...extra })
+  const ids = (r: ReturnType<typeof juntarAnexos>) => r.map((g) => [g.poliza.id, ...g.anexos.map((a) => a.id)])
+  it('une la póliza con su anexo, con la original de principal', () => {
+    expect(ids(juntarAnexos([f(2, '300002918-1'), f(1, '300002918')]))).toEqual([[1, 2]])
+  })
+  it('no mezcla otra placa, otra vigencia, anuladas ni registros sin número', () => {
+    const filas = [f(1, '300002918'), f(2, '300002918-1', { bien_asegurado: 'HWN599' }), f(3, '300002918-2', { ffin_poliza: '2028-04-15' }), f(4, '300002918-3', { estado_poliza_id: 'A' }), f(5, null), f(6, null)]
+    expect(ids(juntarAnexos(filas))).toEqual([[1], [2], [3], [4], [5], [6]])
   })
 })

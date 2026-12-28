@@ -147,3 +147,6 @@ export const RUNT_EN_BUSQUEDA: boolean = true
 
 /** En revisión: el cuadro del RUNT de la búsqueda rápida muestra también la revisión técnico-mecánica. */
 export const RTM_EN_BUSQUEDA: boolean = true
+
+/** En revisión: en la búsqueda rápida, una póliza y sus anexos salen en un solo cuadro. */
+export const ANEXOS_EN_UN_CUADRO: boolean = ES_AMBIENTE_PRUEBAS

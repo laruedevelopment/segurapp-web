@@ -1,3 +1,4 @@
+import { claveGrupo } from './grupoPolizaLogica'
 // Búsqueda rápida del Inicio: encontrar las pólizas de un cliente por placa, documento o nombre, y
 // armar lo que el asesor le reenvía (la línea de emergencia de la aseguradora).
 
@@ -134,4 +135,24 @@ export function fechasPorRecordar(filas: { id: number; nombre_ramo: string | nul
     else porClave.set(clave, { id: f.id, que, bien: f.bien_asegurado, vence, veces: 1 })
   }
   return [...porClave.values()]
+}
+
+/**
+ * Junta cada póliza con sus anexos (misma aseguradora, número base, fin de vigencia, cliente y placa).
+ * La principal es la del número más corto: la original, sin el número de anexo.
+ */
+export function juntarAnexos<T extends { id: number; nro_poliza: string | null; aseg_id: number | null; ffin_poliza: string | null; cliente_id: number | null; bien_asegurado: string | null; estado_poliza_id: string | null }>(filas: T[]): { poliza: T; anexos: T[] }[] {
+  const porClave = new Map<string, T[]>()
+  for (const f of filas) {
+    const grupo = claveGrupo(f.aseg_id, f.nro_poliza)
+    // Las anuladas no se mezclan con las vigentes: cada cuadro conserva su etiqueta.
+    const clave = grupo ? [grupo, f.ffin_poliza?.slice(0, 10), f.cliente_id, extraerPlaca(f.bien_asegurado), f.estado_poliza_id === 'A'].join('|') : `id${f.id}`
+    const ya = porClave.get(clave)
+    if (ya) ya.push(f)
+    else porClave.set(clave, [f])
+  }
+  return [...porClave.values()].map((g) => {
+    const [poliza, ...anexos] = [...g].sort((a, b) => (a.nro_poliza?.length ?? 0) - (b.nro_poliza?.length ?? 0) || a.id - b.id)
+    return { poliza, anexos }
+  })
 }

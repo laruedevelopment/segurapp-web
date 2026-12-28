@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ANULADAS_EN_CONSULTAS, RECORDATORIOS_EN_BUSQUEDA, RTM_EN_BUSQUEDA, RUNT_EN_BUSQUEDA, SOAT_SIN_REPETIR } from '@/lib/novedades'
+import { ANEXOS_EN_UN_CUADRO, ANULADAS_EN_CONSULTAS, RECORDATORIOS_EN_BUSQUEDA, RTM_EN_BUSQUEDA, RUNT_EN_BUSQUEDA, SOAT_SIN_REPETIR } from '@/lib/novedades'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Copy, MessageCircle, Phone, Search } from 'lucide-react'
@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/campos'
 import { useCatalogo } from '@/datos/catalogos'
 import { buscarRapido, type PolizaRapida } from '@/datos/busquedaRapida'
 import { useRunt, type VehiculoRunt } from '@/datos/runt'
-import { aseguradoraDelRunt, enlaceTel, esIndefinida, fechasPorRecordar, lineasDe, mensajeEmergencia, separarVigentes, soatDeFicha, textoDeBusqueda } from '@/datos/busquedaRapidaLogica'
+import { aseguradoraDelRunt, enlaceTel, esIndefinida, fechasPorRecordar, juntarAnexos, lineasDe, mensajeEmergencia, separarVigentes, soatDeFicha, textoDeBusqueda } from '@/datos/busquedaRapidaLogica'
 import { celularWhatsapp } from '@/datos/mensajeLogica'
 import { esRecordatorioVacio, esRegistroSoat } from '@/datos/soatRtmLogica'
 import { mensajeAmigable } from '@/lib/errores'
@@ -130,7 +130,7 @@ function Recordar({ filas }: { filas: PolizaRapida[] }) {
   ))
 }
 
-function Poliza({ p, aseg: delCatalogo, ficha, catalogo }: { p: PolizaRapida; aseg: Aseguradora | undefined; ficha: VehiculoRunt | undefined; catalogo: Aseguradora[] }) {
+function Poliza({ p, aseg: delCatalogo, ficha, catalogo, anexos = [] }: { anexos?: PolizaRapida[]; p: PolizaRapida; aseg: Aseguradora | undefined; ficha: VehiculoRunt | undefined; catalogo: Aseguradora[] }) {
   // Un SOAT registrado sin aseguradora ("INDEFINIDA") toma la que dice el RUNT para esa placa.
   const esSoat = esRegistroSoat(p.nombre_ramo, p.nombre_prod)
   const delRunt = esSoat && esIndefinida(p.nombre_aseg) ? soatDeFicha(ficha) : null
@@ -152,6 +152,12 @@ function Poliza({ p, aseg: delCatalogo, ficha, catalogo }: { p: PolizaRapida; as
           Póliza {p.nro_poliza} · vence {fmtFecha(aFecha(p.ffin_poliza))}
         </Link>
       </div>
+      {anexos.length > 0 && (
+        <p className="text-[13px] text-ink-soft">
+          {anexos.length === 1 ? 'Anexo:' : 'Anexos:'}
+          {anexos.map((a) => <Link key={a.id} to={`/polizas/${a.id}`} className="ml-2 inline-block py-1 font-semibold text-navy underline">{a.nro_poliza}</Link>)}
+        </p>
+      )}
       <Lineas lineas={lineas} soat={soat} deSoat={esSoat} mensaje={mensaje} wa={celularWhatsapp(p.tel_cliente)} />
     </div>
   )
@@ -234,6 +240,8 @@ export default function BusquedaRapida() {
     }
   }
 
+  const tarjetas = (filas: PolizaRapida[]) => (ANEXOS_EN_UN_CUADRO ? juntarAnexos(filas) : filas.map((p) => ({ poliza: p, anexos: [] as PolizaRapida[] })))
+
   return (
     <section aria-label="Búsqueda rápida" className="mb-6 flex flex-col gap-3">
       <h2 className="text-[12px] font-bold tracking-wide text-ink-soft uppercase">Búsqueda rápida</h2>
@@ -289,7 +297,7 @@ export default function BusquedaRapida() {
                           </a>
                         )}
                       </div>
-                      {g.polizas.filter((p) => !soloFecha(p)).map((p) => <Poliza key={p.id} p={p} aseg={p.aseg_id != null ? porId.get(p.aseg_id) : undefined} ficha={fichas.get(extraerPlaca(p.bien_asegurado) ?? '')} catalogo={aseguradoras.data ?? []} />)}
+                      {tarjetas(g.polizas.filter((p) => !soloFecha(p))).map(({ poliza: p, anexos }) => <Poliza key={p.id} p={p} anexos={anexos} aseg={p.aseg_id != null ? porId.get(p.aseg_id) : undefined} ficha={fichas.get(extraerPlaca(p.bien_asegurado) ?? '')} catalogo={aseguradoras.data ?? []} />)}
                       <Recordar filas={g.polizas.filter(soloFecha)} />
                     </div>
                   )
