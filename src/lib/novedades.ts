@@ -149,4 +149,4 @@ export const RUNT_EN_BUSQUEDA: boolean = true
 export const RTM_EN_BUSQUEDA: boolean = true
 
 /** En revisión: en la búsqueda rápida, una póliza y sus anexos salen en un solo cuadro. */
-export const ANEXOS_EN_UN_CUADRO: boolean = ES_AMBIENTE_PRUEBAS
+export const ANEXOS_EN_UN_CUADRO: boolean = true
