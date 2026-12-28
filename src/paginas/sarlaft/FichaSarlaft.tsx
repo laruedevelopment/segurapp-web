@@ -11,10 +11,10 @@ import { useConfirmar } from '@/components/ui/dialogo'
 import { useNivel } from '@/datos/permisos'
 import { listarPolizasDeCliente } from '@/datos/polizas'
 import { anularSarlaft, CLAVE_SARLAFT, clientesPorDocumento, guardarEnlaceSarlaft, historialSarlaft } from '@/datos/sarlaft'
-import { avisosSarlaft, enlaceValido, ESTADOS, estadoSarlaft, filasDe, SECCIONES, type CampoSarlaft, type Sarlaft, type ValorDato } from '@/datos/sarlaftLogica'
+import { avisosSarlaft, documentosDe, enlaceValido, esJuridica, ESTADOS, estadoSarlaft, filasDe, seccionesDe, type CampoSarlaft, type Sarlaft, type ValorDato } from '@/datos/sarlaftLogica'
 import { causaAmigable, mensajeAmigable } from '@/lib/errores'
 import { aFecha, aISO, fmtFecha, hoy } from '@/lib/fechas'
-import { ENLACE_PDF, SARLAFT_EDITABLE } from '@/lib/novedades'
+import { ENLACE_PDF, SARLAFT_EDITABLE, SARLAFT_JURIDICA } from '@/lib/novedades'
 import RevisarSarlaft from './RevisarSarlaft'
 import { fmtDinero, fmtDoc } from '@/lib/numeros'
 
@@ -68,7 +68,8 @@ export default function FichaSarlaft() {
   const nivel = useNivel('sarlaft')
   const puedeVer = nivel === 'V' || nivel === 'E'
   const consulta = useQuery({ queryKey: [...CLAVE_SARLAFT, 'doc', doc], queryFn: () => historialSarlaft(doc), enabled: puedeVer })
-  const clientes = useQuery({ queryKey: [...CLAVE_SARLAFT, 'cliente', doc], queryFn: () => clientesPorDocumento([doc]), enabled: puedeVer })
+  const docs = documentosDe(doc, consulta.data?.[0]?.datos ?? {})
+  const clientes = useQuery({ queryKey: [...CLAVE_SARLAFT, 'cliente', ...docs], queryFn: () => clientesPorDocumento(docs), enabled: puedeVer && !consulta.isPending })
   const cliente = clientes.data?.[0]
   const polizas = useQuery({ queryKey: ['sarlaft-polizas', cliente?.id], queryFn: () => listarPolizasDeCliente(cliente!.id), enabled: !!cliente })
   const [elegido, setElegido] = useState<number | null>(null)
@@ -79,8 +80,8 @@ export default function FichaSarlaft() {
     setGenerando(true)
     try {
       // La librería del PDF es pesada: solo se baja cuando se pide.
-      const { descargarPersonaNatural } = await import('@/lib/sarlaftPdf')
-      await descargarPersonaNatural({ ...s.datos, fecha_diligenciamiento: s.fecha_diligenciamiento }, `SARLAFT ${s.nombre}.pdf`, { tipoSolicitud: 'Actualización' })
+      const { descargarSarlaft } = await import('@/lib/sarlaftPdf')
+      await descargarSarlaft({ ...s.datos, fecha_diligenciamiento: s.fecha_diligenciamiento }, `SARLAFT ${s.nombre}.pdf`, { tipoSolicitud: 'Actualización' })
     } catch (e) {
       toast.error(causaAmigable(e, 'No se pudo generar el PDF'))
     } finally {
@@ -166,7 +167,7 @@ export default function FichaSarlaft() {
               )}
             </Tarjeta>
 
-            {SECCIONES.map((sec) => {
+            {seccionesDe(s.datos).map((sec) => {
               const con = sec.campos.filter((c) => s.datos[c.c] != null && s.datos[c.c] !== '')
               const tablas = (sec.tablas ?? []).filter((t) => filasDe(s.datos, t.c).length)
               if (!con.length && !tablas.length) return null
@@ -200,7 +201,7 @@ export default function FichaSarlaft() {
               )
             })}
 
-            {SARLAFT_EDITABLE && (
+            {SARLAFT_EDITABLE && (!esJuridica(s.datos) || SARLAFT_JURIDICA) && (
               <div className="flex justify-end">
                 <Boton variante="secundario" cargando={generando} onClick={generarPdf}>
                   <FileDown /> Generar PDF para enviar

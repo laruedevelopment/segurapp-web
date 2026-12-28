@@ -15,7 +15,7 @@ import { causaAmigable, mensajeAmigable } from '@/lib/errores'
 import { aFecha, aISO, fmtFecha, hoy } from '@/lib/fechas'
 import { normalizarAlfanumerico, normalizarTexto } from '@/lib/filtros'
 import { fmtDoc } from '@/lib/numeros'
-import { SARLAFT_EDITABLE } from '@/lib/novedades'
+import { SARLAFT_EDITABLE, SARLAFT_JURIDICA } from '@/lib/novedades'
 import RevisarSarlaft from './RevisarSarlaft'
 
 /** Los formularios SARLAFT por persona: quién está al día y a quién hay que pedírselo de nuevo. */
@@ -37,7 +37,7 @@ export default function Sarlaft() {
     mutationFn: extraerSarlaft,
     onSuccess: (r) => {
       if (!r.es_sarlaft) toast.error('Este documento no parece un formulario SARLAFT.')
-      else if (r.persona_juridica) toast.error('Es un formulario de empresa. Por ahora solo se leen los de persona natural.')
+      else if (r.persona_juridica && !(SARLAFT_JURIDICA && r.tipo_persona === 'juridica')) toast.error('Es un formulario de empresa. Por ahora solo se leen los de persona natural.')
       else setLectura(r)
     },
     onError: (e) => toast.error(causaAmigable(e, 'No se pudo leer el documento')),

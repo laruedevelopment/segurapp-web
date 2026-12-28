@@ -126,3 +126,6 @@ export const TEXTOS_SEGUIMIENTO: boolean = ES_AMBIENTE_PRUEBAS
  * 20261217090000_sarlaft_editar.sql.
  */
 export const SARLAFT_EDITABLE: boolean = ES_AMBIENTE_PRUEBAS
+
+/** En revisión: SARLAFT de persona jurídica (leer, crear, editar y generar el PDF). */
+export const SARLAFT_JURIDICA: boolean = ES_AMBIENTE_PRUEBAS

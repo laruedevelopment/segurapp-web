@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Aviso } from '@/components/ui/basicos'
+import { Aviso, Chip } from '@/components/ui/basicos'
 import { Boton } from '@/components/ui/button'
 import { Campo, Input, InputNumero, SelectorSimple } from '@/components/ui/campos'
 import { Dialogo } from '@/components/ui/dialogo'
 import { CLAVE_SARLAFT, clientesPorDocumento, editarSarlaft, guardarSarlaft } from '@/datos/sarlaft'
-import { avisosSarlaft, datosParaGuardar, enlaceValido, filasDe, nombreDe, SECCIONES, type CampoSarlaft, type DatosSarlaft, type FilaSarlaft, type TablaSarlaft, type ValorDato } from '@/datos/sarlaftLogica'
+import { avisosSarlaft, datosParaGuardar, documentosDe, enlaceValido, esJuridica, filasDe, nombreDe, seccionesDe, type CampoSarlaft, type DatosSarlaft, type FilaSarlaft, type TablaSarlaft, type ValorDato } from '@/datos/sarlaftLogica'
 import { causaAmigable } from '@/lib/errores'
 import { aISO, hoy } from '@/lib/fechas'
 import { normalizarAlfanumerico } from '@/lib/filtros'
-import { ENLACE_PDF } from '@/lib/novedades'
+import { ENLACE_PDF, SARLAFT_JURIDICA } from '@/lib/novedades'
 import { useSesion } from '@/lib/sesion'
 import { cn } from '@/lib/utils'
 
@@ -66,7 +66,7 @@ export default function RevisarSarlaft({ lectura, onCerrar, edicionId }: { lectu
   const dudosos = new Set(Array.isArray(lectura.campos_dudosos) ? (lectura.campos_dudosos as string[]) : [])
   const doc = normalizarAlfanumerico(String(datos.numero_documento ?? ''))
   const nombre = nombreDe(datos)
-  const cliente = useQuery({ queryKey: [...CLAVE_SARLAFT, 'cliente', doc], queryFn: () => clientesPorDocumento([doc]), enabled: doc.length >= 3 })
+  const cliente = useQuery({ queryKey: [...CLAVE_SARLAFT, 'cliente', ...documentosDe(doc, datos)], queryFn: () => clientesPorDocumento(documentosDe(doc, datos)), enabled: doc.length >= 3 })
   const avisos = avisosSarlaft(datos)
 
   const falta =
@@ -140,6 +140,12 @@ export default function RevisarSarlaft({ lectura, onCerrar, edicionId }: { lectu
             <ul className="list-disc pl-4">{avisos.map((a) => <li key={a}>{a}</li>)}</ul>
           </Aviso>
         )}
+        {manual && SARLAFT_JURIDICA && (
+          <div className="flex gap-2" role="group" aria-label="Tipo de formulario">
+            <Chip activo={!esJuridica(datos)} onClick={() => setDatos((d) => ({ ...d, tipo_persona: null, tipo_documento: null }))}>Persona natural</Chip>
+            <Chip activo={esJuridica(datos)} onClick={() => setDatos((d) => ({ ...d, tipo_persona: 'juridica', tipo_documento: 'NIT' }))}>Persona jurídica (empresa)</Chip>
+          </div>
+        )}
         {dudosos.size > 0 && <p className="text-[13px] text-ink-soft">Los campos con borde naranja se leyeron con duda.</p>}
         <div className="grid gap-3 sm:grid-cols-3">
           <Campo etiqueta="Fecha del formulario" obligatorio className={cn(dudosos.has('fecha_diligenciamiento') && 'rounded-lg ring-2 ring-warning')}>
@@ -154,7 +160,7 @@ export default function RevisarSarlaft({ lectura, onCerrar, edicionId }: { lectu
             </Campo>
           )}
         </div>
-        {SECCIONES.map((s) => (
+        {seccionesDe(datos).map((s) => (
           <fieldset key={s.titulo} className="flex flex-col gap-2">
             <legend className="mb-1 text-[14px] font-bold">{s.titulo}</legend>
             {s.campos.length > 0 && <div className="grid gap-3 sm:grid-cols-3">

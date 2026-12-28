@@ -179,6 +179,74 @@ export const SECCIONES: { titulo: string; campos: CampoSarlaft[]; tablas?: Tabla
   },
 ]
 
+const si = (c: string, e: string): CampoSarlaft => ({ c, e, t: 'sino' })
+const pesos = (c: string, e: string): CampoSarlaft => ({ c, e, t: 'dinero' })
+const ACCIONISTA = [...DOC, col('nombre', 'Nombre o razón social'), col('participacion', '% de participación'), col('beneficiario_final', 'Beneficiario final'), col('cotiza_en_bolsa', 'Inscrito en bolsa (RNVE)'), col('pep', 'PEP o vinculado')]
+
+const seccion = (titulo: string) => SECCIONES.find((s) => s.titulo === titulo)!
+
+/** Las secciones del formulario de persona jurídica (empresa). */
+export const SECCIONES_JURIDICA: typeof SECCIONES = [
+  {
+    titulo: 'Empresa',
+    campos: [
+      col('razon_social', 'Nombre o razón social'), col('numero_documento', 'NIT (sin dígito de verificación)'), col('digito_verificacion', 'Dígito de verificación'),
+      col('tipo_empresa', 'Tipo de empresa'), col('residencia_fiscal', 'Residencia fiscal'), col('actividad_principal', 'Actividad económica principal'),
+      col('ciiu', 'Código CIIU'), col('sector', 'Sector'), col('direccion', 'Dirección de la oficina principal'), col('ciudad', 'Ciudad'),
+      col('departamento', 'Departamento'), col('telefono', 'Teléfono'), col('correo', 'Correo'),
+    ],
+  },
+  {
+    titulo: 'Representante legal',
+    campos: [
+      col('rep_nombres', 'Nombres'), col('rep_primer_apellido', 'Primer apellido'), col('rep_segundo_apellido', 'Segundo apellido'),
+      col('rep_tipo_documento', 'Tipo de documento'), col('rep_numero_documento', 'Número de documento'), { c: 'rep_fecha_expedicion', e: 'Fecha de expedición', t: 'fecha' },
+      col('rep_lugar_expedicion', 'Lugar de expedición'), { c: 'rep_fecha_nacimiento', e: 'Fecha de nacimiento', t: 'fecha' }, col('rep_lugar_nacimiento', 'Lugar de nacimiento'),
+      col('rep_nacionalidad', 'Nacionalidad'), col('rep_nacionalidad2', 'Segunda nacionalidad'), col('rep_correo', 'Correo'),
+      col('rep_direccion', 'Dirección de residencia'), col('rep_ciudad', 'Ciudad'), col('rep_departamento', 'Departamento'),
+      col('rep_pais', 'País'), col('rep_telefono', 'Teléfono o celular'),
+    ],
+  },
+  {
+    titulo: 'Accionistas y junta directiva',
+    campos: [],
+    tablas: [
+      { c: 'accionistas', e: 'Accionistas con más del 5 %', columnas: ACCIONISTA },
+      { c: 'junta_directiva', e: 'Junta directiva', columnas: [...DOC, col('nombre', 'Nombre'), col('pep', 'PEP o vinculado')] },
+      { c: 'beneficiarios_finales', e: 'Beneficiarios finales', columnas: ACCIONISTA },
+    ],
+  },
+  {
+    titulo: 'Información financiera',
+    campos: [
+      pesos('ingresos_mensuales', 'Ingresos mensuales'), pesos('egresos_mensuales', 'Egresos mensuales'), pesos('otros_ingresos', 'Otros ingresos'),
+      pesos('activos', 'Activos'), pesos('pasivos', 'Pasivos'), pesos('patrimonio', 'Patrimonio'),
+      col('concepto_otros_ingresos', 'Concepto de otros ingresos'), col('origen_fondos', 'Origen de fondos'),
+    ],
+  },
+  seccion('Impuestos'),
+  seccion('Moneda extranjera'),
+  {
+    ...seccion('Personas expuestas políticamente'),
+    campos: [
+      si('es_pep', 'Algún administrador o socio es persona expuesta políticamente'), si('vinculo_pep', 'Vínculo de los administradores con una persona expuesta'),
+      si('recursos_publicos', 'Algún administrador maneja recursos públicos'), col('detalle_recursos_publicos', 'Cuáles recursos públicos'),
+    ],
+  },
+  seccion('Asegurados o beneficiarios distintos del tomador'),
+  seccion('Autorizaciones y firma'),
+  seccion('Sobre el formulario'),
+]
+
+export const esJuridica = (d: DatosSarlaft) => d.tipo_persona === 'juridica'
+export const seccionesDe = (d: DatosSarlaft) => (esJuridica(d) ? SECCIONES_JURIDICA : SECCIONES)
+
+/** El NIT puede estar guardado en el cliente con o sin el dígito de verificación. */
+export function documentosDe(doc: string, d: DatosSarlaft): string[] {
+  const dv = String(d.digito_verificacion ?? '').replace(/\D/g, '')
+  return esJuridica(d) && dv ? [doc, doc + dv] : [doc]
+}
+
 /** Las filas guardadas de un cuadro (vacío si no hay). */
 export const filasDe = (d: DatosSarlaft, c: string): FilaSarlaft[] => (Array.isArray(d[c]) ? d[c] : [])
 const conDato = (f: FilaSarlaft) => Object.values(f).some((v) => v.trim() !== '')
@@ -191,7 +259,13 @@ export function avisosSarlaft(d: DatosSarlaft): string[] {
   if (d.firmado === false) r.push('El formulario no aparece firmado.')
   if (d.autoriza_datos === false) r.push('La persona no autoriza el tratamiento de sus datos.')
   const faltan = [
-    ['la actividad (ocupación o tipo de actividad)', vacio(d.ocupacion) && vacio(d.tipo_actividad)],
+    ...(esJuridica(d)
+      ? ([
+          ['la actividad (CIIU o sector)', vacio(d.ciiu) && vacio(d.sector) && vacio(d.actividad_principal)],
+          ['el representante legal', vacio(d.rep_numero_documento)],
+          ['los accionistas', !filasDe(d, 'accionistas').some(conDato)],
+        ] as [string, boolean][])
+      : ([['la actividad (ocupación o tipo de actividad)', vacio(d.ocupacion) && vacio(d.tipo_actividad)]] as [string, boolean][])),
     ['los ingresos mensuales', vacio(d.ingresos_mensuales)],
     ['los egresos mensuales', vacio(d.egresos_mensuales)],
     ['la dirección', vacio(d.direccion)],
@@ -212,11 +286,13 @@ export function avisosSarlaft(d: DatosSarlaft): string[] {
   return r
 }
 
-export const nombreDe = (d: DatosSarlaft) => [d.nombres, d.primer_apellido, d.segundo_apellido].filter(Boolean).join(' ').trim().toLocaleUpperCase('es')
+export const nombreDe = (d: DatosSarlaft) =>
+  (esJuridica(d) ? [d.razon_social] : [d.nombres, d.primer_apellido, d.segundo_apellido]).filter(Boolean).join(' ').trim().toLocaleUpperCase('es')
 
 /** Los datos del formulario que se guardan (sin las marcas propias de la lectura). */
 export function datosParaGuardar(d: DatosSarlaft): DatosSarlaft {
-  const claves = new Set(SECCIONES.flatMap((s) => [...s.campos, ...(s.tablas ?? [])].map((c) => c.c)))
+  const claves = new Set(seccionesDe(d).flatMap((s) => [...s.campos, ...(s.tablas ?? [])].map((c) => c.c)))
+  if (esJuridica(d)) claves.add('tipo_persona').add('tipo_documento')
   return Object.fromEntries(
     Object.entries(d)
       .map(([k, v]) => [k, Array.isArray(v) ? v.filter(conDato) : v] as const)

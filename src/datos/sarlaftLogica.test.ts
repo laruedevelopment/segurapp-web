@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisosSarlaft, datosParaGuardar, enlaceValido, estadoSarlaft, nombreDe, porPersona, type ResumenSarlaft } from './sarlaftLogica'
+import { avisosSarlaft, datosParaGuardar, documentosDe, enlaceValido, estadoSarlaft, nombreDe, porPersona, type ResumenSarlaft } from './sarlaftLogica'
 
 const fila = (id: number, doc: string, fecha: string, anulado = false): ResumenSarlaft => ({ id, doc_norm: doc, tipo_documento: 'CC', nombre: 'X', fecha_diligenciamiento: fecha, aseguradora: null, enlace: null, anulado })
 
@@ -38,5 +38,23 @@ describe('SARLAFT', () => {
     expect(enlaceValido('https://drive.google.com/file/d/1/view')).toBe(true)
     expect(enlaceValido('javascript:alert(1)')).toBe(false)
     expect(enlaceValido('drive.google.com/x')).toBe(false)
+  })
+})
+
+describe('persona jurídica', () => {
+  const empresa = { tipo_persona: 'juridica', tipo_documento: 'NIT', razon_social: 'Empresa de prueba', numero_documento: '900123456', digito_verificacion: '7' }
+
+  it('toma el nombre de la razón social y guarda solo sus campos', () => {
+    expect(nombreDe(empresa)).toBe('EMPRESA DE PRUEBA')
+    expect(datosParaGuardar({ ...empresa, nombres: 'ANA', accionistas: [{ nombre: 'X' }, { nombre: '' }] })).toEqual({ ...empresa, accionistas: [{ nombre: 'X' }] })
+  })
+
+  it('avisa lo que falta de la empresa y busca el cliente con y sin dígito de verificación', () => {
+    const a = avisosSarlaft(empresa).join(' ')
+    expect(a).toContain('representante legal')
+    expect(a).toContain('accionistas')
+    expect(a).not.toContain('ocupación')
+    expect(documentosDe('900123456', empresa)).toEqual(['900123456', '9001234567'])
+    expect(documentosDe('123', {})).toEqual(['123'])
   })
 })
