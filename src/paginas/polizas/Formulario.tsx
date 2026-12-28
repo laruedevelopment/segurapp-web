@@ -7,7 +7,9 @@
 
 import { CargaEstimada } from '@/components/ui/progreso'
 import { aFecha, fmtFecha } from '@/lib/fechas'
-import { NOVEDADES, RECORDAR_DESDE_POLIZA, RUNT_AL_GUARDAR, SECCIONES_POLIZA, SOAT_RTM } from '@/lib/novedades'
+import { filasQueAnula } from '@/datos/anulacionPorAnexo'
+import { nucleoPoliza } from '@/datos/grupoPolizaLogica'
+import { ANULAR_POR_ANEXO, NOVEDADES, RECORDAR_DESDE_POLIZA, RUNT_AL_GUARDAR, SECCIONES_POLIZA, SOAT_RTM } from '@/lib/novedades'
 import DialogoRecordatorio from '@/paginas/recordatorios/DialogoRecordatorio'
 import { fechaSugeridaDesdePoliza } from '@/datos/recordatoriosOfertaLogica'
 import { buscarSoatDelCiclo } from '@/datos/soatExistente'
@@ -70,6 +72,7 @@ import {
   actualizarPoliza,
   PolizaNoDisponibleError,
   crearPoliza,
+  listarPolizasPorNroContiene,
   existeNroPoliza,
   listarPolizasPorIds,
   obtenerPoliza,
@@ -445,6 +448,29 @@ function FormularioPoliza({ polizaId, pendienteId, soatDe, soatFin, soatPlaca }:
     else navigate('/polizas')
   }
 
+  /** Si este anexo devolvió toda la prima, la póliza quedó anulada: se ofrece marcarla. No toca los pagos. */
+  const ofrecerAnulacion = async (idAnexo: number, nro: string) => {
+    const base = nucleoPoliza(nro)
+    if (!base) return
+    try {
+      const filas = filasQueAnula(idAnexo, await listarPolizasPorNroContiene(base))
+      if (!filas.length) return
+      const si = await confirmar({
+        titulo: 'Este anexo anula la póliza',
+        mensaje: `Las primas de ${filas.map((f) => f.nro_poliza).join(' y ')} suman cero. ¿Marcarlas como anuladas? Dejan de aparecer como vigentes; no se borra nada ni se cambian los pagos.`,
+        confirmar: 'Marcar como anuladas',
+        cancelar: 'Dejarlas vigentes',
+      })
+      if (!si) return
+      for (const f of filas) await actualizarPoliza(f.id, { estado_poliza_id: 'A' })
+      void refrescarPolizas(qc, filas.map((f) => f.id))
+      toast.success('Quedaron marcadas como anuladas.')
+    } catch (e) {
+      // La póliza ya está guardada: esto solo se avisa.
+      toast.error(mensajeAmigable(e, 'La póliza se guardó, pero no se pudo marcar la anulación'))
+    }
+  }
+
   // ── Guardar ───────────────────────────────────────────────────────────────
   const guardar = async () => {
     if (guardando || guardandoBorrador || importando || !formRef.current) return
@@ -521,6 +547,8 @@ function FormularioPoliza({ polizaId, pendienteId, soatDe, soatFin, soatPlaca }:
         // En segundo plano: no demora el guardado ni lo daña si el RUNT falla.
         if (RUNT_AL_GUARDAR) void consultarRuntAlGuardar(qc, idReal, { ramo: ramo?.nombre_ramo, producto: producto?.nombre_prod, bien: actual.bien, obs: actual.obs })
       }
+
+      if (ANULAR_POR_ANEXO && (actual.prima ?? 0) < 0) await ofrecerAnulacion(idReal, actual.nro)
 
       // Aprendizaje de la IA: solo con la póliza ya guardada.
       const apr = aprendizajeAlGuardar(sugerenciaRef.current, {
