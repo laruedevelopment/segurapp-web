@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ANULADAS_EN_CONSULTAS, RECORDATORIOS_EN_BUSQUEDA, SOAT_SIN_REPETIR } from '@/lib/novedades'
+import { ANULADAS_EN_CONSULTAS, RECORDATORIOS_EN_BUSQUEDA, RUNT_EN_BUSQUEDA, SOAT_SIN_REPETIR } from '@/lib/novedades'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Copy, MessageCircle, Phone, Search } from 'lucide-react'
@@ -17,6 +17,8 @@ import { mensajeAmigable } from '@/lib/errores'
 import { aFecha, aISO, fmtFecha, hoy } from '@/lib/fechas'
 import { extraerPlaca } from '@/lib/placa'
 import type { Aseguradora } from '@/lib/tipos'
+import { esAdmin, useSesion } from '@/lib/sesion'
+import BotonRunt from './polizas/BotonRunt'
 import { ASISTENCIA } from '@/lib/novedades'
 
 const PALABRA = ASISTENCIA ? 'asistencia' : 'emergencia'
@@ -72,11 +74,11 @@ function Lineas({ lineas, soat, mensaje, wa, deSoat = false }: { lineas: string[
 }
 
 /** El SOAT de una placa según el RUNT (la consulta ya guardada), aunque no esté registrado como póliza. */
-function SoatDelRunt({ placa, ficha: f, catalogo, cargando, wa }: { placa: string; ficha: VehiculoRunt | undefined; catalogo: Aseguradora[]; cargando: boolean; wa: string | null }) {
+function SoatDelRunt({ placa, ficha: f, catalogo, cargando, wa, conBoton }: { conBoton: boolean; placa: string; ficha: VehiculoRunt | undefined; catalogo: Aseguradora[]; cargando: boolean; wa: string | null }) {
   const s = f?.encontrado ? soatDeFicha(f) : null
   if (!f || !s) {
     if (cargando) return null
-    return <p className="text-[13px] text-ink-soft">No hay un SOAT guardado del RUNT para {placa}{f && !f.encontrado ? ' (el RUNT no encontró el vehículo)' : ''}. Se consulta desde SOAT/RTM.</p>
+    return <p className="text-[13px] text-ink-soft">No hay un SOAT guardado del RUNT para {placa}{f && !f.encontrado ? ' (el RUNT no encontró el vehículo)' : ''}. {conBoton ? '' : ' Se consulta desde SOAT/RTM.'}</p>
   }
   const aseg = aseguradoraDelRunt(s.aseguradora, catalogo)
   const { numeros, soat } = lineasDe(aseg, true)
@@ -145,6 +147,9 @@ export default function BusquedaRapida() {
   const [buscado, setBuscado] = useState('')
   const [verVencidas, setVerVencidas] = useState(false)
   const aseguradoras = useCatalogo('aseguradoras')
+  const sesion = useSesion()
+  // Consultar gasta cupo: solo el administrador, igual que en SOAT/RTM.
+  const conRunt = RUNT_EN_BUSQUEDA && esAdmin(sesion?.usuario)
 
   useEffect(() => {
     const t = setTimeout(() => setBuscado(textoDeBusqueda(texto) ?? ''), 350)
@@ -160,11 +165,11 @@ export default function BusquedaRapida() {
   const placas = useMemo(() => {
     const s = new Set<string>(placaBuscada ? [placaBuscada] : [])
     for (const p of consulta.data ?? []) {
-      const pl = esRegistroSoat(p.nombre_ramo, p.nombre_prod) ? extraerPlaca(p.bien_asegurado) : null
+      const pl = conRunt || esRegistroSoat(p.nombre_ramo, p.nombre_prod) ? extraerPlaca(p.bien_asegurado) : null
       if (pl) s.add(pl)
     }
     return [...s].slice(0, 30)
-  }, [placaBuscada, consulta.data])
+  }, [placaBuscada, consulta.data, conRunt])
   const runt = useRunt(placas)
   const fichas = useMemo(() => new Map((runt.data ?? []).map((f) => [f.placa, f])), [runt.data])
   const porId = useMemo(() => new Map((aseguradoras.data ?? []).map((a) => [a.id, a])), [aseguradoras.data])
@@ -201,6 +206,18 @@ export default function BusquedaRapida() {
   const clientes = SOAT_SIN_REPETIR && grupos ? grupos.lista.map((g) => g.cliente) : (consulta.data ?? [])
   const waRunt = new Set(clientes.map((c) => c.cliente_id)).size === 1 ? celularWhatsapp(clientes[0].tel_cliente) : null
 
+  // Vehículos de los resultados a los que les falta la fecha del SOAT o de la RTM. La consulta se
+  // hace con el documento del cliente de su póliza más reciente que no esté anulada.
+  const porConsultar = new Map<string, number>()
+  if (conRunt && runt.data) {
+    for (const p of consulta.data ?? []) {
+      const pl = extraerPlaca(p.bien_asegurado)
+      if (!pl || p.estado_poliza_id === 'A' || porConsultar.has(pl) || (placaBuscada && pl !== placaBuscada)) continue
+      const f = fichas.get(pl)
+      if (!f?.soat_vence || !f.rtm_vence) porConsultar.set(pl, p.id)
+    }
+  }
+
   return (
     <section aria-label="Búsqueda rápida" className="mb-6 flex flex-col gap-3">
       <h2 className="text-[12px] font-bold tracking-wide text-ink-soft uppercase">Búsqueda rápida</h2>
@@ -231,7 +248,13 @@ export default function BusquedaRapida() {
         {consulta.isError && <Aviso>{mensajeAmigable(consulta.error, 'No se pudo buscar')}</Aviso>}
         {buscado && consulta.data && (
           <>
-            {placaBuscada && <SoatDelRunt placa={placaBuscada} ficha={fichas.get(placaBuscada)} catalogo={aseguradoras.data ?? []} cargando={runt.isPending} wa={waRunt} />}
+            {placaBuscada && <SoatDelRunt placa={placaBuscada} ficha={fichas.get(placaBuscada)} catalogo={aseguradoras.data ?? []} cargando={runt.isPending} wa={waRunt} conBoton={porConsultar.size > 0} />}
+            {[...porConsultar].slice(0, 5).map(([pl, id]) => (
+              <div key={pl} className="-mt-2">
+                <span className="text-[13px] text-ink-soft">{pl}: falta la fecha del SOAT o de la revisión técnico-mecánica.</span>
+                <BotonRunt polizaId={id} placa={pl} ficha={fichas.get(pl)} />
+              </div>
+            ))}
             {consulta.data.length === 0 && <p className="text-[14px] text-ink-soft">No se encontró nada con “{buscado}”.</p>}
             {grupos && (
               <>
