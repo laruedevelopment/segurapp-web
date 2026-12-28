@@ -144,3 +144,6 @@ export const SOAT_SIN_REPETIR: boolean = true
 
 /** Publicado: botón para consultar el RUNT desde la búsqueda rápida cuando falta el SOAT o la RTM. */
 export const RUNT_EN_BUSQUEDA: boolean = true
+
+/** En revisión: el cuadro del RUNT de la búsqueda rápida muestra también la revisión técnico-mecánica. */
+export const RTM_EN_BUSQUEDA: boolean = ES_AMBIENTE_PRUEBAS

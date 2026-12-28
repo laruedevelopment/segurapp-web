@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ANULADAS_EN_CONSULTAS, RECORDATORIOS_EN_BUSQUEDA, RUNT_EN_BUSQUEDA, SOAT_SIN_REPETIR } from '@/lib/novedades'
+import { ANULADAS_EN_CONSULTAS, RECORDATORIOS_EN_BUSQUEDA, RTM_EN_BUSQUEDA, RUNT_EN_BUSQUEDA, SOAT_SIN_REPETIR } from '@/lib/novedades'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Copy, MessageCircle, Phone, Search } from 'lucide-react'
@@ -73,12 +73,27 @@ function Lineas({ lineas, soat, mensaje, wa, deSoat = false }: { lineas: string[
   )
 }
 
+function Rtm({ vence }: { vence: string | null }) {
+  if (!RTM_EN_BUSQUEDA || !vence) return null
+  const vencida = vence < aISO(hoy())!
+  return (
+    <p className={vencida ? 'text-[13px] font-semibold text-danger' : 'text-[13px] text-ink-soft'}>
+      Revisión técnico-mecánica: {vencida ? 'venció' : 'vence'} el {fmtFecha(aFecha(vence))}
+    </p>
+  )
+}
+
 /** El SOAT de una placa según el RUNT (la consulta ya guardada), aunque no esté registrado como póliza. */
 function SoatDelRunt({ placa, ficha: f, catalogo, cargando, wa, conBoton }: { conBoton: boolean; placa: string; ficha: VehiculoRunt | undefined; catalogo: Aseguradora[]; cargando: boolean; wa: string | null }) {
   const s = f?.encontrado ? soatDeFicha(f) : null
   if (!f || !s) {
     if (cargando) return null
-    return <p className="text-[13px] text-ink-soft">No hay un SOAT guardado del RUNT para {placa}{f && !f.encontrado ? ' (el RUNT no encontró el vehículo)' : ''}. {conBoton ? '' : ' Se consulta desde SOAT/RTM.'}</p>
+    return (
+      <>
+        <p className="text-[13px] text-ink-soft">No hay un SOAT guardado del RUNT para {placa}{f && !f.encontrado ? ' (el RUNT no encontró el vehículo)' : ''}.{conBoton ? '' : ' Se consulta desde SOAT/RTM.'}</p>
+        <Rtm vence={f?.rtm_vence ?? null} />
+      </>
+    )
   }
   const aseg = aseguradoraDelRunt(s.aseguradora, catalogo)
   const { numeros, soat } = lineasDe(aseg, true)
@@ -93,6 +108,7 @@ function SoatDelRunt({ placa, ficha: f, catalogo, cargando, wa, conBoton }: { co
         {s.vence && <span className={vencido ? 'text-[13px] font-semibold text-danger' : 'text-[13px] text-ink-soft'}>{vencido ? 'venció' : 'vence'} el {fmtFecha(aFecha(s.vence))}</span>}
         <span className="text-[12px] text-ink-soft sm:ml-auto">Consultado el {fmtFecha(aFecha(f.consultado_en.slice(0, 10)))}</span>
       </div>
+      <Rtm vence={f.rtm_vence} />
       {aseg ? (
         <Lineas lineas={numeros} soat={soat} deSoat wa={wa} mensaje={mensajeEmergencia(nombre, numeros, placa, soat)} />
       ) : (
