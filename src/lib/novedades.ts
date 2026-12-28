@@ -122,10 +122,10 @@ export const RECORDAR_DESDE_POLIZA: boolean = ES_AMBIENTE_PRUEBAS
 export const TEXTOS_SEGUIMIENTO: boolean = ES_AMBIENTE_PRUEBAS
 
 /**
- * En revisión: crear un SARLAFT a mano y editar uno ya guardado (queda copia de lo anterior). Requiere la migración
+ * Publicado: crear un SARLAFT a mano y editar uno ya guardado (queda copia de lo anterior). Requiere la migración
  * 20261217090000_sarlaft_editar.sql.
  */
-export const SARLAFT_EDITABLE: boolean = ES_AMBIENTE_PRUEBAS
+export const SARLAFT_EDITABLE: boolean = true
 
-/** En revisión: SARLAFT de persona jurídica (leer, crear, editar y generar el PDF). */
-export const SARLAFT_JURIDICA: boolean = ES_AMBIENTE_PRUEBAS
+/** Publicado: SARLAFT de persona jurídica (leer, crear, editar y generar el PDF). */
+export const SARLAFT_JURIDICA: boolean = true
