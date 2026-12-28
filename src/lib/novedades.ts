@@ -138,3 +138,6 @@ export const ANULADAS_EN_CONSULTAS: boolean = true
 
 /** Publicado: en la búsqueda rápida, los recordatorios sin aseguradora salen en una sola línea y sin repetirse. */
 export const RECORDATORIOS_EN_BUSQUEDA: boolean = true
+
+/** En revisión: si arriba ya sale el SOAT según el RUNT, su recordatorio no se repite en otro cuadro. */
+export const SOAT_SIN_REPETIR: boolean = ES_AMBIENTE_PRUEBAS

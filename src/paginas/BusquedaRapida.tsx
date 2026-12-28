@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ANULADAS_EN_CONSULTAS, RECORDATORIOS_EN_BUSQUEDA } from '@/lib/novedades'
+import { ANULADAS_EN_CONSULTAS, RECORDATORIOS_EN_BUSQUEDA, SOAT_SIN_REPETIR } from '@/lib/novedades'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Copy, MessageCircle, Phone, Search } from 'lucide-react'
@@ -190,11 +190,16 @@ export default function BusquedaRapida() {
 
   // Un recordatorio sin aseguradora no tiene a quién llamar: basta una línea. Si es de SOAT y el
   // RUNT dice con quién está, se deja la tarjeta con su línea de asistencia.
-  const soloFecha = (p: PolizaRapida) =>
-    RECORDATORIOS_EN_BUSQUEDA &&
-    esRecordatorioVacio(p) &&
-    esIndefinida(p.nombre_aseg) &&
-    !(esRegistroSoat(p.nombre_ramo, p.nombre_prod) && soatDeFicha(fichas.get(extraerPlaca(p.bien_asegurado) ?? '')))
+  // Si la placa buscada ya muestra arriba su SOAT del RUNT, ahí están los números: tampoco hace falta.
+  const soloFecha = (p: PolizaRapida) => {
+    if (!RECORDATORIOS_EN_BUSQUEDA || !esRecordatorioVacio(p) || !esIndefinida(p.nombre_aseg)) return false
+    const placa = extraerPlaca(p.bien_asegurado) ?? ''
+    if (!esRegistroSoat(p.nombre_ramo, p.nombre_prod) || !soatDeFicha(fichas.get(placa))) return true
+    return SOAT_SIN_REPETIR && placa === placaBuscada
+  }
+  // El WhatsApp de la tarjeta del RUNT, solo si no hay duda de a qué cliente escribirle.
+  const clientes = SOAT_SIN_REPETIR && grupos ? grupos.lista.map((g) => g.cliente) : (consulta.data ?? [])
+  const waRunt = new Set(clientes.map((c) => c.cliente_id)).size === 1 ? celularWhatsapp(clientes[0].tel_cliente) : null
 
   return (
     <section aria-label="Búsqueda rápida" className="mb-6 flex flex-col gap-3">
@@ -226,7 +231,7 @@ export default function BusquedaRapida() {
         {consulta.isError && <Aviso>{mensajeAmigable(consulta.error, 'No se pudo buscar')}</Aviso>}
         {buscado && consulta.data && (
           <>
-            {placaBuscada && <SoatDelRunt placa={placaBuscada} ficha={fichas.get(placaBuscada)} catalogo={aseguradoras.data ?? []} cargando={runt.isPending} wa={new Set(consulta.data.map((p) => p.cliente_id)).size === 1 ? celularWhatsapp(consulta.data[0].tel_cliente) : null} />}
+            {placaBuscada && <SoatDelRunt placa={placaBuscada} ficha={fichas.get(placaBuscada)} catalogo={aseguradoras.data ?? []} cargando={runt.isPending} wa={waRunt} />}
             {consulta.data.length === 0 && <p className="text-[14px] text-ink-soft">No se encontró nada con “{buscado}”.</p>}
             {grupos && (
               <>
