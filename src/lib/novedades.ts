@@ -130,5 +130,5 @@ export const SARLAFT_EDITABLE: boolean = true
 /** Publicado: SARLAFT de persona jurídica (leer, crear, editar y generar el PDF). */
 export const SARLAFT_JURIDICA: boolean = true
 
-/** En revisión: al guardar un anexo que devuelve toda la prima, ofrecer marcar como anulada la póliza. */
-export const ANULAR_POR_ANEXO: boolean = ES_AMBIENTE_PRUEBAS
+/** Publicado: al guardar un anexo que devuelve toda la prima, ofrecer marcar como anulada la póliza. */
+export const ANULAR_POR_ANEXO: boolean = true
