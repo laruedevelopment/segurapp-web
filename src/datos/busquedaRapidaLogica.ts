@@ -108,3 +108,30 @@ export function mensajeEmergencia(aseguradora: string, lineas: string[], placa?:
 
 /** Número para el enlace tel: (solo dígitos y +, #, *). */
 export const enlaceTel = (n: string) => `tel:${n.replace(/[^\d+*#]/g, '')}`
+
+export interface FechaPorRecordar {
+  /** El primer registro, para abrirlo. */
+  id: number
+  que: string
+  bien: string | null
+  vence: string | null
+  /** Cuántos registros iguales hay. */
+  veces: number
+}
+
+/** Junta los recordatorios iguales (mismo asunto, bien y fecha) en una sola línea. */
+export function fechasPorRecordar(filas: { id: number; nombre_ramo: string | null; nombre_prod: string | null; bien_asegurado: string | null; ffin_poliza: string | null }[]): FechaPorRecordar[] {
+  const porClave = new Map<string, FechaPorRecordar>()
+  for (const f of filas) {
+    const texto = `${f.nombre_prod ?? ''} ${f.nombre_ramo ?? ''}`
+    const que = /RTM|TECNI/i.test(texto) ? 'revisión técnico-mecánica'
+      : /SOAT/i.test(texto) ? 'SOAT'
+      : (f.nombre_prod ?? '').replace(/^\s*REC(ORDATORIOS?)?\b\s*/i, '').trim().toLowerCase() || 'fecha'
+    const vence = f.ffin_poliza?.slice(0, 10) ?? null
+    const clave = `${que}|${(f.bien_asegurado ?? '').replace(/[^0-9A-Za-z]/g, '').toUpperCase()}|${vence}`
+    const ya = porClave.get(clave)
+    if (ya) ya.veces++
+    else porClave.set(clave, { id: f.id, que, bien: f.bien_asegurado, vence, veces: 1 })
+  }
+  return [...porClave.values()]
+}

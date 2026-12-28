@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aseguradoraDelRunt, enlaceTel, esIndefinida, soatDeFicha, filtroRapido, lineasDe, mensajeEmergencia, separarVigentes, textoDeBusqueda } from './busquedaRapidaLogica'
+import { aseguradoraDelRunt, enlaceTel, esIndefinida, soatDeFicha, filtroRapido, lineasDe, mensajeEmergencia, separarVigentes, textoDeBusqueda, fechasPorRecordar } from './busquedaRapidaLogica'
 
 describe('búsqueda rápida', () => {
   it('pide al menos 3 letras o dígitos', () => {
@@ -58,5 +58,13 @@ describe('búsqueda rápida', () => {
     expect(mensajeEmergencia('SURA', [])).toBeNull()
     expect(enlaceTel('01 8000 51-8888')).toBe('tel:018000518888')
     expect(enlaceTel('#888')).toBe('tel:#888')
+  })
+})
+
+describe('fechasPorRecordar', () => {
+  const f = (id: number, prod: string, extra = {}) => ({ id, nombre_ramo: 'RECORDATORIOS', nombre_prod: prod, bien_asegurado: 'HWN599', ffin_poliza: '2027-10-24 00:00:00+00', ...extra })
+  it('junta los repetidos y separa por asunto y fecha', () => {
+    const r = fechasPorRecordar([f(1, 'REC SOAT'), f(2, 'REC SOAT'), f(3, 'REC RTM'), f(4, 'REC SOAT', { ffin_poliza: '2028-10-24' }), f(5, 'REC LICENCIA')])
+    expect(r.map((x) => [x.id, x.que, x.veces])).toEqual([[1, 'SOAT', 2], [3, 'revisión técnico-mecánica', 1], [4, 'SOAT', 1], [5, 'licencia', 1]])
   })
 })

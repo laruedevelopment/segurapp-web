@@ -135,3 +135,6 @@ export const ANULAR_POR_ANEXO: boolean = true
 
 /** Publicado: las anuladas tampoco salen como vigentes en la búsqueda rápida, pólizas del cliente, celular, historial y SARLAFT. */
 export const ANULADAS_EN_CONSULTAS: boolean = true
+
+/** En revisión: en la búsqueda rápida, los recordatorios sin aseguradora salen en una sola línea y sin repetirse. */
+export const RECORDATORIOS_EN_BUSQUEDA: boolean = ES_AMBIENTE_PRUEBAS

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ANULADAS_EN_CONSULTAS } from '@/lib/novedades'
+import { ANULADAS_EN_CONSULTAS, RECORDATORIOS_EN_BUSQUEDA } from '@/lib/novedades'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Copy, MessageCircle, Phone, Search } from 'lucide-react'
@@ -10,9 +10,9 @@ import { Input } from '@/components/ui/campos'
 import { useCatalogo } from '@/datos/catalogos'
 import { buscarRapido, type PolizaRapida } from '@/datos/busquedaRapida'
 import { useRunt, type VehiculoRunt } from '@/datos/runt'
-import { aseguradoraDelRunt, enlaceTel, esIndefinida, lineasDe, mensajeEmergencia, separarVigentes, soatDeFicha, textoDeBusqueda } from '@/datos/busquedaRapidaLogica'
+import { aseguradoraDelRunt, enlaceTel, esIndefinida, fechasPorRecordar, lineasDe, mensajeEmergencia, separarVigentes, soatDeFicha, textoDeBusqueda } from '@/datos/busquedaRapidaLogica'
 import { celularWhatsapp } from '@/datos/mensajeLogica'
-import { esRegistroSoat } from '@/datos/soatRtmLogica'
+import { esRecordatorioVacio, esRegistroSoat } from '@/datos/soatRtmLogica'
 import { mensajeAmigable } from '@/lib/errores'
 import { aFecha, aISO, fmtFecha, hoy } from '@/lib/fechas'
 import { extraerPlaca } from '@/lib/placa'
@@ -102,6 +102,16 @@ function SoatDelRunt({ placa, ficha: f, catalogo, cargando, wa }: { placa: strin
   )
 }
 
+function Recordar({ filas }: { filas: PolizaRapida[] }) {
+  return fechasPorRecordar(filas).map((r) => (
+    <Link key={r.id} to={`/polizas/${r.id}`} className="py-1 text-[13px] text-ink-soft underline-offset-2 hover:underline">
+      <span className="font-semibold text-navy">Recordar {r.que}</span>
+      {r.bien && ` · ${r.bien}`} · {fmtFecha(aFecha(r.vence))}
+      {r.veces > 1 && ` (registrado ${r.veces} veces)`}
+    </Link>
+  ))
+}
+
 function Poliza({ p, aseg: delCatalogo, ficha, catalogo }: { p: PolizaRapida; aseg: Aseguradora | undefined; ficha: VehiculoRunt | undefined; catalogo: Aseguradora[] }) {
   // Un SOAT registrado sin aseguradora ("INDEFINIDA") toma la que dice el RUNT para esa placa.
   const esSoat = esRegistroSoat(p.nombre_ramo, p.nombre_prod)
@@ -178,6 +188,14 @@ export default function BusquedaRapida() {
     return { lista: [...porCliente.values()], vencidas: vencidas.length, vigentes: vigentes.length }
   }, [consulta.data, verVencidas])
 
+  // Un recordatorio sin aseguradora no tiene a quién llamar: basta una línea. Si es de SOAT y el
+  // RUNT dice con quién está, se deja la tarjeta con su línea de asistencia.
+  const soloFecha = (p: PolizaRapida) =>
+    RECORDATORIOS_EN_BUSQUEDA &&
+    esRecordatorioVacio(p) &&
+    esIndefinida(p.nombre_aseg) &&
+    !(esRegistroSoat(p.nombre_ramo, p.nombre_prod) && soatDeFicha(fichas.get(extraerPlaca(p.bien_asegurado) ?? '')))
+
   return (
     <section aria-label="Búsqueda rápida" className="mb-6 flex flex-col gap-3">
       <h2 className="text-[12px] font-bold tracking-wide text-ink-soft uppercase">Búsqueda rápida</h2>
@@ -227,7 +245,8 @@ export default function BusquedaRapida() {
                           </a>
                         )}
                       </div>
-                      {g.polizas.map((p) => <Poliza key={p.id} p={p} aseg={p.aseg_id != null ? porId.get(p.aseg_id) : undefined} ficha={fichas.get(extraerPlaca(p.bien_asegurado) ?? '')} catalogo={aseguradoras.data ?? []} />)}
+                      {g.polizas.filter((p) => !soloFecha(p)).map((p) => <Poliza key={p.id} p={p} aseg={p.aseg_id != null ? porId.get(p.aseg_id) : undefined} ficha={fichas.get(extraerPlaca(p.bien_asegurado) ?? '')} catalogo={aseguradoras.data ?? []} />)}
+                      <Recordar filas={g.polizas.filter(soloFecha)} />
                     </div>
                   )
                 })}
