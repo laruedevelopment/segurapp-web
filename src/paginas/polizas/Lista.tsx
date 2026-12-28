@@ -33,7 +33,7 @@ import { esAdmin, useSesion, veComisiones } from '@/lib/sesion'
 import type { PolizaLista } from '@/lib/tipos'
 import { useEsAncha, useMediaQuery } from '@/lib/useMediaQuery'
 import { useEstadoSesion } from '@/lib/estadoSesion'
-import { NOVEDADES, OCULTAR_RECORDATORIOS_VIEJOS } from '@/lib/novedades'
+import { ANULAR_POR_ANEXO, NOVEDADES, OCULTAR_RECORDATORIOS_VIEJOS } from '@/lib/novedades'
 import { esRecordatorioVencido } from '@/datos/soatRtmLogica'
 import { mensajeError } from '@/lib/utils'
 import DialogoEliminar from './DialogoEliminar'
@@ -365,7 +365,12 @@ export default function ListaPolizas() {
       titleDe: (p) => [p.nombre_ramo, p.nombre_prod].filter(Boolean).join('\n'),
     },
     { id: 'fini', titulo: 'F. inicio', ancho: 94, celda: (p) => <span className="num">{fmtFecha(aFecha(p.fini_poliza)) || '—'}</span>, ordenar: (p) => p.fini_poliza },
-    { id: 'ffin', titulo: 'F. vence', ancho: 94, celda: (p) => <span className="num">{fmtFecha(aFecha(p.ffin_poliza)) || '—'}</span>, ordenar: (p) => p.ffin_poliza },
+    { id: 'ffin', titulo: 'F. vence', ancho: 94, celda: (p) => (
+      <div className="leading-tight">
+        <span className="num">{fmtFecha(aFecha(p.ffin_poliza)) || '—'}</span>
+        {ANULAR_POR_ANEXO && p.estado_poliza_id === 'A' && <div className="text-[11.5px] font-semibold text-danger">Anulada</div>}
+      </div>
+    ), ordenar: (p) => p.ffin_poliza },
     { id: 'prima', titulo: 'V. prima', ancho: 110, alinear: 'der', celda: (p) => <span className="num">{dinero(p.prima_poliza)}</span>, ordenar: (p) => p.prima_poliza },
     { id: 'valor', titulo: 'V. total', ancho: 110, alinear: 'der', celda: (p) => <span className="num">{dinero(p.valor_poliza)}</span>, ordenar: (p) => p.valor_poliza },
     { id: 'fexp', titulo: 'F. exp.', ancho: 94, celda: (p) => <span className="num">{fmtFecha(aFecha(p.fexp_poliza)) || '—'}</span>, ordenar: (p) => p.fexp_poliza },

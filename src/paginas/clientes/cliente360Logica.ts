@@ -15,6 +15,7 @@ export interface PolCliente {
   valor: number | null
   bien: string | null
   obs: string | null
+  anulada?: boolean
 }
 
 export type PolColapsada = PolCliente & { anexos: number; placas: string[]; vigente: boolean }
@@ -26,9 +27,9 @@ export const esVigente = (fin: string | null, hoyISO: string) => dia(fin) !== ''
 
 /** Pólizas del cliente con los anexos de una misma vigencia en una sola fila; la vigente primero, luego por fin descendente. */
 export function polizasDelCliente(pols: PolCliente[], hoyISO: string): PolColapsada[] {
-  const filas = pols.map((p) => ({ ...p, fin: p.fin }))
-  return colapsarAnexos(filas)
-    .map((p) => ({ ...p, vigente: esVigente(p.fin, hoyISO) }))
+  // Las anuladas se agrupan aparte para que no se mezclen con la póliza que sigue en pie.
+  return [...colapsarAnexos(pols.filter((p) => !p.anulada)), ...colapsarAnexos(pols.filter((p) => p.anulada))]
+    .map((p) => ({ ...p, vigente: !p.anulada && esVigente(p.fin, hoyISO) }))
     .sort((a, b) => Number(b.vigente) - Number(a.vigente) || dia(b.fin).localeCompare(dia(a.fin)) || b.id - a.id)
 }
 
@@ -46,12 +47,12 @@ export interface ResumenCliente {
 export function resumenCliente(pols: PolCliente[], hoyISO: string): ResumenCliente {
   const col = polizasDelCliente(pols, hoyISO)
   // La prima y el valor suman TODAS las filas de la vigencia (cada anexo puede sumar o restar).
-  const vig = pols.filter((p) => esVigente(p.fin, hoyISO))
+  const vig = pols.filter((p) => !p.anulada && esVigente(p.fin, hoyISO))
   const inicios = pols.map((p) => dia(p.fini)).filter(Boolean).sort()
   const desde = inicios.length ? Number(inicios[0].slice(0, 4)) : null
   return {
     vigentes: col.filter((p) => p.vigente).length,
-    vencidas: col.filter((p) => !p.vigente).length,
+    vencidas: col.filter((p) => !p.vigente && !p.anulada).length,
     primaVigente: vig.reduce((s, p) => s + (p.prima ?? 0), 0),
     valorVigente: vig.reduce((s, p) => s + (p.valor ?? 0), 0),
     desde,
@@ -73,7 +74,7 @@ export function coberturaPorRamo(pols: PolCliente[], ramos: { id: number; nombre
   const vigentes = new Set<number>()
   const tuvo = new Set<number>()
   for (const p of pols) {
-    if (p.ramoId == null) continue
+    if (p.ramoId == null || p.anulada) continue
     tuvo.add(p.ramoId)
     if (esVigente(p.fin, hoyISO)) vigentes.add(p.ramoId)
   }
@@ -98,7 +99,7 @@ export function lineaDeTiempo(pols: PolCliente[], hoyISO: string, limite = 40): 
   for (const p of polizasDelCliente(pols, hoyISO)) {
     const que = [p.nombreRamo ?? 'Póliza', p.nro ? `(${p.nro})` : ''].filter(Boolean).join(' ')
     if (dia(p.fini)) ev.push({ fecha: dia(p.fini), tipo: 'inicio', texto: `Inicia ${que}`, polizaId: p.id })
-    if (dia(p.fin)) {
+    if (dia(p.fin) && !p.anulada) {
       const pasado = dia(p.fin) < hoyISO
       ev.push({ fecha: dia(p.fin), tipo: pasado ? 'vencio' : 'vence', texto: `${pasado ? 'Venció' : 'Vence'} ${que}`, polizaId: p.id })
     }

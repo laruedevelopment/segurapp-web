@@ -46,3 +46,17 @@ describe('ficha 360° del cliente', () => {
     expect(l.some((e) => e.tipo === 'vencio' && e.fecha === '2025-05-01')).toBe(true)
   })
 })
+
+describe('pólizas anuladas', () => {
+  const base = { ramoId: 1, nombreRamo: 'LIVIANOS', asegId: 1, nombreAseg: 'X', fini: '2026-11-28', fin: '2027-11-28', valor: 0, bien: 'HWN599', obs: null }
+  const pols = [
+    { ...base, id: 1, nro: '101027115-0', prima: 100, anulada: true },
+    { ...base, id: 2, nro: '101027115-1', prima: -100, anulada: true },
+    { ...base, id: 3, nro: '96-48-101027606-0', prima: 120 },
+  ]
+  it('solo cuenta como vigente la que sigue en pie', () => {
+    const r = resumenCliente(pols, '2026-12-28')
+    expect([r.vigentes, r.vencidas, r.primaVigente]).toEqual([1, 0, 120])
+    expect(polizasDelCliente(pols, '2026-12-28').map((p) => [p.id, p.vigente])).toEqual([[3, true], [2, false]])
+  })
+})

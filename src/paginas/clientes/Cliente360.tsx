@@ -10,7 +10,7 @@ import { listarPolizasDeCliente } from '@/datos/polizas'
 import { useNivel } from '@/datos/permisos'
 import { CLAVE_SARLAFT, ultimoSarlaftDe } from '@/datos/sarlaft'
 import { ESTADOS, estadoSarlaft } from '@/datos/sarlaftLogica'
-import { SARLAFT } from '@/lib/novedades'
+import { SARLAFT , ANULAR_POR_ANEXO } from '@/lib/novedades'
 import { normalizarAlfanumerico } from '@/lib/filtros'
 import { telefonoWhatsapp, primerTelefono } from '@/datos/vencimientosLogica'
 import { aFecha, fmtFecha } from '@/lib/fechas'
@@ -70,6 +70,7 @@ export default function Cliente360() {
       (polizas.data ?? []).map((p) => ({
         id: p.id, nro: p.nro_poliza, asegId: p.aseg_id, ramoId: p.ramo_id, nombreRamo: p.nombre_ramo, nombreAseg: p.nombre_aseg,
         fini: p.fini_poliza, fin: p.ffin_poliza, prima: p.prima_poliza, valor: p.valor_poliza, bien: p.bien_asegurado, obs: p.obs_poliza ?? null,
+        anulada: ANULAR_POR_ANEXO && p.estado_poliza_id === 'A',
       })),
     [polizas.data],
   )
@@ -87,7 +88,7 @@ export default function Cliente360() {
   const columnas: Columna<PolColapsada>[] = [
     {
       id: 'estado', titulo: 'Estado', ancho: 90,
-      celda: (p) => <span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', p.vigente ? 'bg-green-soft text-green' : 'bg-muted text-ink-soft')}>{p.vigente ? 'Vigente' : 'Vencida'}</span>,
+      celda: (p) => <span className={cn('rounded-full px-2 py-0.5 text-[11.5px] font-semibold', p.anulada ? 'bg-muted text-danger' : p.vigente ? 'bg-green-soft text-green' : 'bg-muted text-ink-soft')}>{p.anulada ? 'Anulada' : p.vigente ? 'Vigente' : 'Vencida'}</span>,
       ordenar: (p) => Number(p.vigente),
     },
     {
